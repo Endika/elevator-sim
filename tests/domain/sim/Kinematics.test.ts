@@ -88,6 +88,13 @@ describe('the three flight cases, by their closed forms', () => {
     expect(flightTime(d, car)).toBe(1.9999999999999998);
   });
 
+  it('switches to cruising exactly at the rated-speed distance', () => {
+    const fast = { ...RESIDENTIAL_CAR, ratedSpeed: 2, acceleration: 0.5, jerk: 1 };
+    expect(ratedSpeedDistance(fast)).toBe(9);
+    // The two forms agree mathematically; in floating point only cruising gives exactly 9.
+    expect(flightTime(9, fast)).toBe(9);
+  });
+
   it('does not call an acceleration that exceeds the cap by a rounding error capped', () => {
     const rounding = { ...car, ratedSpeed: 4, jerk: 1, acceleration: 2 + 1e-12 };
     expect(accelerationIsCapped(rounding)).toBe(false);

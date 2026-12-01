@@ -39,9 +39,7 @@ export const collective: Dispatcher = {
 
     const behind = [
       ...carCalls.filter((floor) => isAhead(floor, car.floor, opposite(heading))),
-      ...calls
-        .filter((call) => isAhead(call.floor, car.floor, opposite(heading)))
-        .map((call) => call.floor),
+      ...calls.map((call) => call.floor),
     ];
     return behind.length > 0 ? nearest(behind, opposite(heading)) : null;
   },
@@ -80,6 +78,7 @@ function headingOf(car: CarView, stops: readonly FloorId[]): Direction {
   const closest = [...stops].sort(
     (a, b) => Math.abs(a - car.floor) - Math.abs(b - car.floor) || a - b,
   )[0];
+  // Stryker disable next-line ConditionalExpression: an undefined closest compares false with any floor, so the first operand adds nothing
   return closest !== undefined && closest < car.floor ? 'down' : 'up';
 }
 

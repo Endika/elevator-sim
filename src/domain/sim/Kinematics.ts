@@ -52,6 +52,7 @@ export function flightTime(distance: number, car: CarSpec): number {
   if (!Number.isFinite(distance) || distance < 0) {
     throw new Error(`Flight distance must be a non-negative number of metres; got ${distance}.`);
   }
+  // Stryker disable next-line ConditionalExpression: a zero distance falls through to the cube-root case, which is also zero
   if (distance === 0) return 0;
 
   const { ratedSpeed: v, jerk: j } = car;
