@@ -1,6 +1,10 @@
+import { fingerprint } from '@domain/diagnose/AlgorithmFingerprint';
+import {
+  type Answer,
+  QUESTIONS,
+  questionsWithoutDiscriminatingPower,
+} from '@domain/diagnose/BehaviourQuestions';
 import { describe, expect, it } from 'vitest';
-import { fingerprint } from './AlgorithmFingerprint';
-import { type Answer, QUESTIONS, questionsWithoutDiscriminatingPower } from './BehaviourQuestions';
 
 function answers(entries: Record<string, Answer>): Map<string, Answer> {
   return new Map(Object.entries(entries));

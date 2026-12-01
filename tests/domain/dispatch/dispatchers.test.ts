@@ -1,16 +1,16 @@
+import { Building } from '@domain/building/Building';
+import { RESIDENTIAL_CAR } from '@domain/config/PhysicsDefaults';
+import { RESIDENTIAL_LOW } from '@domain/config/presets';
+import { TEXTBOOK_BEHAVIOUR, type TrafficConfig } from '@domain/config/TrafficConfig';
+import { collective } from '@domain/dispatch/Collective';
+import { fcfs } from '@domain/dispatch/Fcfs';
+import { nearestCar } from '@domain/dispatch/NearestCar';
+import { DISPATCHER_NAMES, DISPATCHERS } from '@domain/dispatch/registry';
+import type { CarView, DispatchContext, HallCall } from '@domain/ports/Dispatcher';
+import { checkInvariants, waitOf } from '@domain/sim/invariants';
+import { runSimulation } from '@domain/sim/Simulation';
+import { generateStream } from '@domain/traffic/PassengerStream';
 import { describe, expect, it } from 'vitest';
-import { Building } from '../building/Building';
-import { RESIDENTIAL_CAR } from '../config/PhysicsDefaults';
-import { RESIDENTIAL_LOW } from '../config/presets';
-import { TEXTBOOK_BEHAVIOUR, type TrafficConfig } from '../config/TrafficConfig';
-import type { CarView, DispatchContext, HallCall } from '../ports/Dispatcher';
-import { checkInvariants, waitOf } from '../sim/invariants';
-import { runSimulation } from '../sim/Simulation';
-import { generateStream } from '../traffic/PassengerStream';
-import { collective } from './Collective';
-import { fcfs } from './Fcfs';
-import { nearestCar } from './NearestCar';
-import { DISPATCHER_NAMES, DISPATCHERS } from './registry';
 
 const residential = Building.of(RESIDENTIAL_LOW);
 

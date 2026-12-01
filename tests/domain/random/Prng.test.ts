@@ -1,5 +1,5 @@
+import { createPrng, deriveSeed } from '@domain/random/Prng';
 import { describe, expect, it } from 'vitest';
-import { createPrng, deriveSeed } from './Prng';
 
 // Fixed seeds throughout: the statistical-looking assertions are deterministic and cannot go
 // intermittent.

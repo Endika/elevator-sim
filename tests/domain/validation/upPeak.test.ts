@@ -1,12 +1,12 @@
+import { Building } from '@domain/building/Building';
+import { OFFICE_CAR, RESIDENTIAL_CAR, TOWER_CAR } from '@domain/config/PhysicsDefaults';
+import { floorStack, OFFICE_MID } from '@domain/config/presets';
+import { TEXTBOOK_BEHAVIOUR } from '@domain/config/TrafficConfig';
+import { collective } from '@domain/dispatch/Collective';
+import { runSimulation, type TraceEntry } from '@domain/sim/Simulation';
+import { generateStream } from '@domain/traffic/PassengerStream';
+import { analyseUpPeak } from '@domain/validation/UpPeakAnalytic';
 import { describe, expect, it } from 'vitest';
-import { Building } from '../building/Building';
-import { OFFICE_CAR, RESIDENTIAL_CAR, TOWER_CAR } from '../config/PhysicsDefaults';
-import { floorStack, OFFICE_MID } from '../config/presets';
-import { TEXTBOOK_BEHAVIOUR } from '../config/TrafficConfig';
-import { collective } from '../dispatch/Collective';
-import { runSimulation, type TraceEntry } from '../sim/Simulation';
-import { generateStream } from '../traffic/PassengerStream';
-import { analyseUpPeak } from './UpPeakAnalytic';
 
 const office = Building.of(OFFICE_MID);
 

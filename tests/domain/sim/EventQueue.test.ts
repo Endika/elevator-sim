@@ -1,5 +1,5 @@
+import { EventQueue, PRIORITY } from '@domain/sim/EventQueue';
 import { describe, expect, it } from 'vitest';
-import { EventQueue, PRIORITY } from './EventQueue';
 
 function drain<T>(queue: EventQueue<T>): T[] {
   const out: T[] = [];

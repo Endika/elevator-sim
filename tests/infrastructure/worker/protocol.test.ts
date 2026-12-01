@@ -1,6 +1,6 @@
+import { DEFAULT_SCENARIO } from '@application/Scenario';
+import { isSweepRequest } from '@infrastructure/worker/protocol';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SCENARIO } from '../../application/Scenario';
-import { isSweepRequest } from './protocol';
 
 describe('isSweepRequest', () => {
   it('accepts a well-formed request', () => {

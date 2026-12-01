@@ -1,20 +1,24 @@
-import { describe, expect, it } from 'vitest';
-import { Building } from '../building/Building';
-import { RESIDENTIAL_CAR } from '../config/PhysicsDefaults';
-import { OFFICE_MID, RESIDENTIAL_LOW } from '../config/presets';
+import { Building } from '@domain/building/Building';
+import { RESIDENTIAL_CAR } from '@domain/config/PhysicsDefaults';
+import { OFFICE_MID, RESIDENTIAL_LOW } from '@domain/config/presets';
 import {
   OBSERVED_BEHAVIOUR,
   TEXTBOOK_BEHAVIOUR,
   type TrafficConfig,
-} from '../config/TrafficConfig';
-import { clairvoyantOf } from '../dispatch/Clairvoyant';
-import { collective } from '../dispatch/Collective';
-import { fcfs } from '../dispatch/Fcfs';
-import type { CarView, DispatchContext, Dispatcher } from '../ports/Dispatcher';
-import { checkInvariants } from '../sim/invariants';
-import { runSimulation } from '../sim/Simulation';
-import { generateStream, type Passenger, type PassengerStream } from '../traffic/PassengerStream';
-import { overheadAgainstIdeal, unavoidableJourneyTime } from './IdealJourney';
+} from '@domain/config/TrafficConfig';
+import { clairvoyantOf } from '@domain/dispatch/Clairvoyant';
+import { collective } from '@domain/dispatch/Collective';
+import { fcfs } from '@domain/dispatch/Fcfs';
+import type { CarView, DispatchContext, Dispatcher } from '@domain/ports/Dispatcher';
+import { checkInvariants } from '@domain/sim/invariants';
+import { runSimulation } from '@domain/sim/Simulation';
+import {
+  generateStream,
+  type Passenger,
+  type PassengerStream,
+} from '@domain/traffic/PassengerStream';
+import { overheadAgainstIdeal, unavoidableJourneyTime } from '@domain/validation/IdealJourney';
+import { describe, expect, it } from 'vitest';
 
 const building = Building.of(RESIDENTIAL_LOW);
 const traffic: TrafficConfig = {

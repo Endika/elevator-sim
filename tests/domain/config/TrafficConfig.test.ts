@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
 import {
   expectedArrivals,
   TEXTBOOK_BEHAVIOUR,
   type TrafficConfig,
   validateTraffic,
-} from './TrafficConfig';
+} from '@domain/config/TrafficConfig';
+import { describe, expect, it } from 'vitest';
 
 const UP_PEAK: TrafficConfig = {
   pattern: 'up-peak',

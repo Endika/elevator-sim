@@ -1,10 +1,10 @@
+import { experimentSpecOf, runExperiment } from '@application/Experiment';
+import { buildingOf, DEFAULT_SCENARIO, trafficConfigOf } from '@application/Scenario';
+import { Building } from '@domain/building/Building';
+import { OFFICE_MID, RESIDENTIAL_LOW } from '@domain/config/presets';
+import { TEXTBOOK_BEHAVIOUR, type TrafficConfig } from '@domain/config/TrafficConfig';
+import { generateStream } from '@domain/traffic/PassengerStream';
 import { describe, expect, it } from 'vitest';
-import { Building } from '../domain/building/Building';
-import { OFFICE_MID, RESIDENTIAL_LOW } from '../domain/config/presets';
-import { TEXTBOOK_BEHAVIOUR, type TrafficConfig } from '../domain/config/TrafficConfig';
-import { generateStream } from '../domain/traffic/PassengerStream';
-import { experimentSpecOf, runExperiment } from './Experiment';
-import { buildingOf, DEFAULT_SCENARIO, trafficConfigOf } from './Scenario';
 
 const residential = Building.of(RESIDENTIAL_LOW);
 const office = Building.of(OFFICE_MID);

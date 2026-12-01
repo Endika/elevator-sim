@@ -1,10 +1,10 @@
+import { Building } from '@domain/building/Building';
+import { RESIDENTIAL_LOW } from '@domain/config/presets';
+import { metricsOf } from '@domain/metrics/Metrics';
+import { comparePaired } from '@domain/metrics/PairedComparison';
+import { mean, percentile, standardDeviation } from '@domain/metrics/Percentiles';
+import type { Journey, SimResult } from '@domain/sim/types';
 import { describe, expect, it } from 'vitest';
-import { Building } from '../building/Building';
-import { RESIDENTIAL_LOW } from '../config/presets';
-import type { Journey, SimResult } from '../sim/types';
-import { metricsOf } from './Metrics';
-import { comparePaired } from './PairedComparison';
-import { mean, percentile, standardDeviation } from './Percentiles';
 
 const residential = Building.of(RESIDENTIAL_LOW);
 

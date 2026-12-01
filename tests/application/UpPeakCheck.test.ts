@@ -1,10 +1,10 @@
+import { runExperiment } from '@application/Experiment';
+import { upPeakRoundTripOf } from '@application/UpPeakCheck';
+import { Building } from '@domain/building/Building';
+import { OFFICE_MID } from '@domain/config/presets';
+import { TEXTBOOK_BEHAVIOUR } from '@domain/config/TrafficConfig';
+import { analyseUpPeak } from '@domain/validation/UpPeakAnalytic';
 import { describe, expect, it } from 'vitest';
-import { Building } from '../domain/building/Building';
-import { OFFICE_MID } from '../domain/config/presets';
-import { TEXTBOOK_BEHAVIOUR } from '../domain/config/TrafficConfig';
-import { analyseUpPeak } from '../domain/validation/UpPeakAnalytic';
-import { runExperiment } from './Experiment';
-import { upPeakRoundTripOf } from './UpPeakCheck';
 
 const office = Building.of(OFFICE_MID);
 

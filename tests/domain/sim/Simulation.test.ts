@@ -1,14 +1,14 @@
+import { Building } from '@domain/building/Building';
+import type { FloorId } from '@domain/config/BuildingConfig';
+import { RESIDENTIAL_CAR } from '@domain/config/PhysicsDefaults';
+import { RESIDENTIAL_LOW } from '@domain/config/presets';
+import { TEXTBOOK_BEHAVIOUR, type TrafficConfig } from '@domain/config/TrafficConfig';
+import type { Dispatcher } from '@domain/ports/Dispatcher';
+import { checkInvariants, timeToDestinationOf, waitOf } from '@domain/sim/invariants';
+import { flightTime } from '@domain/sim/Kinematics';
+import { runSimulation } from '@domain/sim/Simulation';
+import { generateStream, type PassengerStream } from '@domain/traffic/PassengerStream';
 import { describe, expect, it } from 'vitest';
-import { Building } from '../building/Building';
-import type { FloorId } from '../config/BuildingConfig';
-import { RESIDENTIAL_CAR } from '../config/PhysicsDefaults';
-import { RESIDENTIAL_LOW } from '../config/presets';
-import { TEXTBOOK_BEHAVIOUR, type TrafficConfig } from '../config/TrafficConfig';
-import type { Dispatcher } from '../ports/Dispatcher';
-import { generateStream, type PassengerStream } from '../traffic/PassengerStream';
-import { checkInvariants, timeToDestinationOf, waitOf } from './invariants';
-import { flightTime } from './Kinematics';
-import { runSimulation } from './Simulation';
 
 /** An in-memory fake, not a mock: it really decides, it is just the simplest thing that can. */
 const nearestFirst: Dispatcher = {

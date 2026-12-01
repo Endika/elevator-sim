@@ -1,7 +1,7 @@
+import { Building } from '@domain/building/Building';
+import { validateBuilding } from '@domain/config/BuildingConfig';
+import { floorStack, PRESET_NAMES, PRESETS } from '@domain/config/presets';
 import { describe, expect, it } from 'vitest';
-import { Building } from '../building/Building';
-import { validateBuilding } from './BuildingConfig';
-import { floorStack, PRESET_NAMES, PRESETS } from './presets';
 
 describe('presets', () => {
   it.each(PRESET_NAMES)('%s is a usable building', (name) => {

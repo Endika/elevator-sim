@@ -1,10 +1,10 @@
+import type { ExperimentResult } from '@application/Experiment';
+import { DEFAULT_SCENARIO } from '@application/Scenario';
+import type { DispatcherName } from '@domain/dispatch/registry';
+import type { Metrics } from '@domain/metrics/Metrics';
+import { comparePaired } from '@domain/metrics/PairedComparison';
+import { ResultsView } from '@presentation/ResultsView';
 import { describe, expect, it } from 'vitest';
-import type { ExperimentResult } from '../application/Experiment';
-import { DEFAULT_SCENARIO } from '../application/Scenario';
-import type { DispatcherName } from '../domain/dispatch/registry';
-import type { Metrics } from '../domain/metrics/Metrics';
-import { comparePaired } from '../domain/metrics/PairedComparison';
-import { ResultsView } from './ResultsView';
 
 const BASELINE: DispatcherName = 'collective';
 
