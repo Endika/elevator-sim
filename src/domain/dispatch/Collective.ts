@@ -63,13 +63,13 @@ export const collective: Dispatcher = {
 
 interface Survey {
   readonly heading: Direction;
-  /** Landing calls this car can answer; empty once it is full, since it can take nobody. */
+  /** Landing calls this car can answer; empty once it is full, since a full car owns none. */
   readonly calls: readonly HallCall[];
   readonly carCalls: readonly FloorId[];
 }
 
 function survey(car: CarView, context: DispatchContext): Survey {
-  const calls = car.spaceUsed >= car.capacity ? [] : callsFor(car, context);
+  const calls = callsFor(car, context);
   const stops = [...car.carCalls, ...calls.map((call) => call.floor)];
   return { heading: headingOf(car, stops), calls, carCalls: car.carCalls };
 }

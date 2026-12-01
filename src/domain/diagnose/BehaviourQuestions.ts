@@ -92,9 +92,11 @@ export const QUESTIONS: readonly BehaviourQuestion[] = [
  * exemptions are questions that report the idle policy and questions that exist to say the
  * installation is out of scope — both answer something real, just not "which algorithm".
  */
-export function questionsWithoutDiscriminatingPower(): BehaviourQuestion[] {
+export function questionsWithoutDiscriminatingPower(
+  questions: readonly BehaviourQuestion[] = QUESTIONS,
+): BehaviourQuestion[] {
   const implemented = new Set<string>(DISPATCHER_NAMES);
-  return QUESTIONS.filter((question) => {
+  return questions.filter((question) => {
     if (question.implies || question.outOfScope) return false;
     const known = question.consistentWith.filter((name) => implemented.has(name));
     return known.length === 0 || known.length === implemented.size;

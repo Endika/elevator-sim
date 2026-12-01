@@ -30,13 +30,15 @@ const MIXES: Record<'lunch' | 'residential-sparse', Record<TripKind, number>> = 
 function pickUniform(options: readonly Floor[], prng: Prng, what: string): FloorId {
   if (options.length === 0) throw new Error(`No ${what} available to pick.`);
   const floor = options[prng.nextInt(0, options.length)];
+  // Stryker disable next-line CallExpression,ConditionalExpression: nextInt stays inside the list, the check only narrows the type
   if (!floor) throw new Error(`Uniform choice fell off the end of the ${what} list.`);
   return floor.id;
 }
 
-function pickByPopulation(options: readonly Floor[], prng: Prng): FloorId {
+export function pickByPopulation(options: readonly Floor[], prng: Prng): FloorId {
   if (options.length === 0) throw new Error('No occupied floor available to pick.');
   const floor = options[prng.nextWeightedIndex(options.map((f) => f.population))];
+  // Stryker disable next-line CallExpression,ConditionalExpression: nextWeightedIndex stays inside the list, the check only narrows the type
   if (!floor) throw new Error('Weighted choice fell off the end of the floor list.');
   return floor.id;
 }

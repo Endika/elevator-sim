@@ -88,6 +88,7 @@ export function createPrng(seed: number): Prng {
       cumulative += weights[i] ?? 0;
       if (target < cumulative) return i;
     }
+    // Stryker disable next-line ArithmeticOperator: the target is always below the running total, so this is a float-rounding fallback that cannot be reached
     return weights.length - 1;
   };
 
