@@ -1,7 +1,11 @@
+import {
+  type BuildingConfig,
+  parseBuilding,
+  validateBuilding,
+} from '@domain/config/BuildingConfig';
+import { RESIDENTIAL_CAR } from '@domain/config/PhysicsDefaults';
+import { floorStack, RESIDENTIAL_LOW } from '@domain/config/presets';
 import { describe, expect, it } from 'vitest';
-import { type BuildingConfig, parseBuilding, validateBuilding } from './BuildingConfig';
-import { RESIDENTIAL_CAR } from './PhysicsDefaults';
-import { floorStack, RESIDENTIAL_LOW } from './presets';
 
 function building(overrides: Partial<BuildingConfig> = {}): BuildingConfig {
   return { ...RESIDENTIAL_LOW, ...overrides };

@@ -1,7 +1,7 @@
+import { DEFAULT_SCENARIO, scenarioFromPreset } from '@application/Scenario';
+import { PRESET_NAMES } from '@domain/config/presets';
+import { decodeScenario, encodeScenario } from '@infrastructure/url/ScenarioCodec';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SCENARIO, scenarioFromPreset } from '../../application/Scenario';
-import { PRESET_NAMES } from '../../domain/config/presets';
-import { decodeScenario, encodeScenario } from './ScenarioCodec';
 
 describe('a scenario survives the round trip', () => {
   it('comes back identical', () => {

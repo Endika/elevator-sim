@@ -1,7 +1,12 @@
+import { runExperiment } from '@application/Experiment';
+import {
+  buildingOf,
+  DEFAULT_SCENARIO,
+  scenarioFromPreset,
+  trafficConfigOf,
+} from '@application/Scenario';
+import { verdictOf } from '@application/Verdict';
 import { describe, expect, it } from 'vitest';
-import { runExperiment } from './Experiment';
-import { buildingOf, DEFAULT_SCENARIO, scenarioFromPreset, trafficConfigOf } from './Scenario';
-import { verdictOf } from './Verdict';
 
 function verdictFor(scenario = DEFAULT_SCENARIO, seeds = 12) {
   const result = runExperiment({

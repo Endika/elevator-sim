@@ -1,21 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import { Building } from '../building/Building';
-import { RESIDENTIAL_CAR } from '../config/PhysicsDefaults';
-import { RESIDENTIAL_LOW } from '../config/presets';
+import { Building } from '@domain/building/Building';
+import { RESIDENTIAL_CAR } from '@domain/config/PhysicsDefaults';
+import { RESIDENTIAL_LOW } from '@domain/config/presets';
 import {
   OBSERVED_BEHAVIOUR,
   TEXTBOOK_BEHAVIOUR,
   type TrafficConfig,
-} from '../config/TrafficConfig';
-import { collective } from '../dispatch/Collective';
-import { checkInvariants } from '../sim/invariants';
-import { runSimulation } from '../sim/Simulation';
+} from '@domain/config/TrafficConfig';
+import { collective } from '@domain/dispatch/Collective';
+import { checkInvariants } from '@domain/sim/invariants';
+import { runSimulation } from '@domain/sim/Simulation';
 import {
   generateStream,
   type Passenger,
   type PassengerStream,
   stairsDecisionFor,
-} from './PassengerStream';
+} from '@domain/traffic/PassengerStream';
+import { describe, expect, it } from 'vitest';
 
 const residential = Building.of(RESIDENTIAL_LOW);
 

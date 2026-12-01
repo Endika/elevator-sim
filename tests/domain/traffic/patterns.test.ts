@@ -1,9 +1,9 @@
+import { Building } from '@domain/building/Building';
+import { OFFICE_MID, RESIDENTIAL_LOW, TOWER } from '@domain/config/presets';
+import { TRAFFIC_PATTERNS } from '@domain/config/TrafficConfig';
+import { createPrng } from '@domain/random/Prng';
+import { drawTrip, drawTripKind, patternIsPossible } from '@domain/traffic/patterns';
 import { describe, expect, it } from 'vitest';
-import { Building } from '../building/Building';
-import { OFFICE_MID, RESIDENTIAL_LOW, TOWER } from '../config/presets';
-import { TRAFFIC_PATTERNS } from '../config/TrafficConfig';
-import { createPrng } from '../random/Prng';
-import { drawTrip, drawTripKind, patternIsPossible } from './patterns';
 
 const office = Building.of(OFFICE_MID);
 const tower = Building.of(TOWER);

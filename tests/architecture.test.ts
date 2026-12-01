@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findForbiddenGlobals, findForbiddenImports } from './architecture';
+import { findForbiddenGlobals, findForbiddenImports } from '../src/architecture';
 
-const DOMAIN_DIR = path.resolve(import.meta.dirname, 'domain');
+const DOMAIN_DIR = path.resolve(import.meta.dirname, '../src/domain');
 
 function sourceFilesUnder(dir: string): string[] {
   let entries: string[];

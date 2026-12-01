@@ -1,9 +1,9 @@
+import { RunTimeline } from '@application/RunTimeline';
+import { buildingOf, DEFAULT_SCENARIO, trafficConfigOf } from '@application/Scenario';
+import { collective } from '@domain/dispatch/Collective';
+import { runSimulation } from '@domain/sim/Simulation';
+import { generateStream } from '@domain/traffic/PassengerStream';
 import { describe, expect, it } from 'vitest';
-import { collective } from '../domain/dispatch/Collective';
-import { runSimulation } from '../domain/sim/Simulation';
-import { generateStream } from '../domain/traffic/PassengerStream';
-import { RunTimeline } from './RunTimeline';
-import { buildingOf, DEFAULT_SCENARIO, trafficConfigOf } from './Scenario';
 
 const scenario = { ...DEFAULT_SCENARIO, durationMinutes: 10 };
 const building = buildingOf(scenario);

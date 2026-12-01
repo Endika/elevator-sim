@@ -1,6 +1,6 @@
+import { Building } from '@domain/building/Building';
+import { RESIDENTIAL_LOW, TOWER } from '@domain/config/presets';
 import { describe, expect, it } from 'vitest';
-import { RESIDENTIAL_LOW, TOWER } from '../config/presets';
-import { Building } from './Building';
 
 const residential = Building.of(RESIDENTIAL_LOW);
 const tower = Building.of(TOWER);

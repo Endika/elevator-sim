@@ -1,5 +1,4 @@
-import { describe, expect, it } from 'vitest';
-import { OFFICE_CAR, RESIDENTIAL_CAR, TOWER_CAR } from '../config/PhysicsDefaults';
+import { OFFICE_CAR, RESIDENTIAL_CAR, TOWER_CAR } from '@domain/config/PhysicsDefaults';
 import {
   accelerationIsCapped,
   effectiveAcceleration,
@@ -7,7 +6,8 @@ import {
   performanceTime,
   ratedAccelerationDistance,
   ratedSpeedDistance,
-} from './Kinematics';
+} from '@domain/sim/Kinematics';
+import { describe, expect, it } from 'vitest';
 
 const CARS = [
   ['residential', RESIDENTIAL_CAR],
