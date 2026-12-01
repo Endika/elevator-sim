@@ -85,6 +85,7 @@ export class EventQueue<T> {
 
       const swap = this.heap[smallest];
       const current = this.heap[index];
+      // Stryker disable next-line LogicalOperator: both slots hold an event here, the guard only narrows the type
       if (!swap || !current) break;
       this.heap[index] = swap;
       this.heap[smallest] = current;

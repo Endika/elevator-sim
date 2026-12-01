@@ -1,5 +1,6 @@
 import type { FloorId } from '../config/BuildingConfig';
 import type { CarView, DispatchContext, HallCall } from '../ports/Dispatcher';
+import { performanceTime } from '../sim/Kinematics';
 
 /** Floors other cars have already taken responsibility for. */
 export function claimedByOthers(car: CarView, context: DispatchContext): ReadonlySet<FloorId> {
@@ -57,4 +58,11 @@ function nearestCarTo(floor: FloorId, cars: readonly CarView[]): number | null {
 /** Floors this car has to visit: its passengers' destinations plus the calls it owns. */
 export function stopsFor(car: CarView, context: DispatchContext): readonly FloorId[] {
   return [...new Set([...car.carCalls, ...callsFor(car, context).map((call) => call.floor)])];
+}
+
+/** Seconds a car takes to get from one floor to the next stop, doors included. */
+export function travelTime(from: FloorId, to: FloorId, context: DispatchContext): number {
+  if (from === to) return 0;
+  const car = context.building.cars[0];
+  return car ? performanceTime(context.building.gap(from, to), car) : 0;
 }

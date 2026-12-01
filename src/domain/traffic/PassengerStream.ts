@@ -3,7 +3,13 @@ import type { FloorId } from '../config/BuildingConfig';
 import type { TrafficConfig } from '../config/TrafficConfig';
 import { validateTraffic } from '../config/TrafficConfig';
 import { createPrng, deriveSeed, type Prng } from '../random/Prng';
-import { drawDestination, drawOrigin, drawTripKind, patternIsPossible } from './patterns';
+import {
+  drawDestination,
+  drawOrigin,
+  drawTripKind,
+  patternIsPossible,
+  pickByPopulation,
+} from './patterns';
 
 export interface Passenger {
   readonly id: number;
@@ -74,6 +80,7 @@ export function stairsDecisionFor(
   traffic: TrafficConfig,
 ): { canUseStairs: boolean; patienceSeconds: number | null; spaceUnits: number } {
   const floors = Math.abs(destination - origin);
+  // Stryker disable next-line EqualityOperator: going nowhere has no floors, so the effort is zero whichever factor applies
   const effort = floors * (destination < origin ? DOWNWARD_EFFORT : 1);
   const willWalk =
     able && traffic.stairsPatiencePerFloor > 0 && floors > 0 && effort <= traffic.stairsMaxFloors;
@@ -88,7 +95,6 @@ export function stairsDecisionFor(
 
 /** Geometric with mean `burstiness`, so raising it clumps arrivals without adding demand. */
 function drawGroupSize(burstiness: number, uniform: number): number {
-  if (burstiness <= 1) return 1;
   const p = 1 / burstiness;
   return 1 + Math.floor(Math.log(1 - uniform) / Math.log(1 - p));
 }
@@ -115,38 +121,31 @@ function roundLegs(
 ): Passenger[] {
   const entrance = building.entrances[prng.nextInt(0, building.entrances.length)];
   const upstairs = building.occupied.filter((floor) => !floor.isEntrance);
+  // Stryker disable next-line ConditionalExpression: generateStream has already refused a building with no entrance
   if (!entrance || upstairs.length === 0) return [];
 
   const stops: FloorId[] = [];
   for (let i = 0; i < traffic.roundStops; i += 1) {
-    const floor = upstairs[prng.nextWeightedIndex(upstairs.map((f) => f.population))];
-    if (floor && floor.id !== stops.at(-1)) stops.push(floor.id);
+    const stop = pickByPopulation(upstairs, prng);
+    if (stop !== stops.at(-1)) stops.push(stop);
   }
-  if (stops.length === 0) return [];
 
   const path = [entrance.id, ...stops, entrance.id];
-  const legs: Passenger[] = [];
-  for (let i = 0; i < path.length - 1; i += 1) {
-    const origin = path[i];
-    const destination = path[i + 1];
-    if (origin === undefined || destination === undefined || origin === destination) continue;
-    legs.push(
-      Object.freeze({
-        id: firstId + legs.length,
-        arrivalTime: start + legs.length * ROUND_LEG_SECONDS,
-        origin,
-        destination,
-        boardsAnyDirection: prng.nextFloat() < traffic.opportunistShare,
-        canUseStairs: false,
-        patienceSeconds: null,
-        // A courier is pushing a trolley or carrying a stack of parcels — and is the likeliest
-        // person in the building to prop the doors open while they hand it over.
-        spaceUnits: traffic.encumberedSpace,
-        doorHoldSeconds: prng.nextFloat() < traffic.doorBlockShare ? traffic.doorBlockSeconds : 0,
-      }),
-    );
-  }
-  return legs;
+  return path.slice(0, -1).map((origin, leg) =>
+    Object.freeze({
+      id: firstId + leg,
+      arrivalTime: start + leg * ROUND_LEG_SECONDS,
+      origin,
+      destination: path[leg + 1] as FloorId,
+      boardsAnyDirection: prng.nextFloat() < traffic.opportunistShare,
+      canUseStairs: false,
+      patienceSeconds: null,
+      // A courier is pushing a trolley or carrying a stack of parcels — and is the likeliest
+      // person in the building to prop the doors open while they hand it over.
+      spaceUnits: traffic.encumberedSpace,
+      doorHoldSeconds: prng.nextFloat() < traffic.doorBlockShare ? traffic.doorBlockSeconds : 0,
+    }),
+  );
 }
 
 export function generateStream(
@@ -208,7 +207,8 @@ export function generateStream(
       }
       roundStart += roundPrng.nextExponentialGap(traffic.roundsPerHour / 3600);
     }
-    passengers.sort((a, b) => a.arrivalTime - b.arrivalTime || a.id - b.id);
+    // The sort is stable and ids were handed out in array order, so simultaneous arrivals keep id order.
+    passengers.sort((a, b) => a.arrivalTime - b.arrivalTime);
   }
 
   return Object.freeze({

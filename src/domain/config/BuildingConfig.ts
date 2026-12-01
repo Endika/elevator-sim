@@ -1,3 +1,5 @@
+import { isAtLeast, isNonNegative, isPositive, isWholeCount } from './ranges';
+
 /** Signed floor index: 0 is ground, negatives are basements. Ordered, contiguous not required. */
 export type FloorId = number;
 
@@ -114,10 +116,9 @@ function validateFloors(floors: readonly Floor[]): string[] {
     return problems;
   }
 
-  for (let i = 1; i < floors.length; i += 1) {
+  for (const [i, current] of floors.entries()) {
     const previous = floors[i - 1];
-    const current = floors[i];
-    if (!previous || !current) continue;
+    if (!previous) continue;
     if (current.id <= previous.id) {
       problems.push(
         `Floors must be listed bottom to top: "${current.label}" (id ${current.id}) comes after ` +
@@ -139,7 +140,7 @@ function validateFloors(floors: readonly Floor[]): string[] {
     }
     labels.add(floor.label);
 
-    if (!Number.isInteger(floor.population) || floor.population < 0) {
+    if (!isWholeCount(floor.population)) {
       problems.push(
         `Floor "${floor.label}" has a population of ${floor.population}; it must be a whole ` +
           'number of people, zero or more.',
@@ -167,7 +168,7 @@ function validateCar(car: CarSpec, index: number): string[] {
   const problems: string[] = [];
   const label = `Car ${index + 1}`;
 
-  if (!Number.isInteger(car.capacity) || car.capacity < 1) {
+  if (!Number.isInteger(car.capacity) || !isAtLeast(car.capacity, 1)) {
     problems.push(`${label} has a capacity of ${car.capacity}; it must hold at least 1 person.`);
   }
 
@@ -178,7 +179,7 @@ function validateCar(car: CarSpec, index: number): string[] {
     ['passenger transfer time', car.passengerTransferTime],
   ];
   for (const [name, value] of positives) {
-    if (!(value > 0) || !Number.isFinite(value)) {
+    if (!isPositive(value)) {
       problems.push(`${label} has a ${name} of ${value}; it must be greater than zero.`);
     }
   }
@@ -192,7 +193,7 @@ function validateCar(car: CarSpec, index: number): string[] {
     ['advance door opening time', car.advanceDoorOpenTime],
   ];
   for (const [name, value] of nonNegatives) {
-    if (value < 0 || !Number.isFinite(value)) {
+    if (!isNonNegative(value)) {
       problems.push(`${label} has a ${name} of ${value}; it cannot be negative.`);
     }
   }
@@ -210,7 +211,7 @@ function validateCar(car: CarSpec, index: number): string[] {
 function validateIdle(building: BuildingConfig): string[] {
   const problems: string[] = [];
 
-  if (building.idleDelaySeconds < 0 || !Number.isFinite(building.idleDelaySeconds)) {
+  if (!isNonNegative(building.idleDelaySeconds)) {
     problems.push(`The idle delay is ${building.idleDelaySeconds} s; it cannot be negative.`);
   }
 

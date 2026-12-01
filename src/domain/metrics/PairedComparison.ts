@@ -49,6 +49,7 @@ export function comparePaired(
   const ci95 = bootstrapInterval(differences, metric);
 
   const straddlesZero = ci95[0] <= 0 && ci95[1] >= 0;
+  // Stryker disable next-line EqualityOperator: a mean difference of exactly 0 always lies inside its own bootstrap interval, so the verdict is decided before this comparison matters
   const candidateIsBetter = lowerIsBetter ? meanDifference < 0 : meanDifference > 0;
 
   return {

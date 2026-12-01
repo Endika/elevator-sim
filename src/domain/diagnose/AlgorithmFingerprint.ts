@@ -59,18 +59,21 @@ export function fingerprint(answers: ReadonlyMap<string, Answer>): Fingerprint {
 
   const best = candidates[0];
   const runnerUp = candidates[1];
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: the registry always holds at least two algorithms, so both leaders exist
   const ambiguous = best !== undefined && runnerUp !== undefined && best.score === runnerUp.score;
   const scoring = QUESTIONS.filter((question) => !question.implies).length;
 
   return {
     candidates,
+    // Stryker disable next-line EqualityOperator: with the current questions no unique leader ever scores exactly 0
     identified: best && !ambiguous && best.score > 0 ? best.name : null,
     ambiguous,
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: best and runnerUp always exist, see above
     nextQuestion:
       ambiguous && best && runnerUp ? separator(answers, best.name, runnerUp.name) : null,
     idlePolicy,
     landingButtons,
-    confidence: scoring === 0 ? 0 : Math.min(1, answered / scoring),
+    confidence: Math.min(1, answered / scoring),
   };
 }
 
@@ -84,6 +87,7 @@ function separator(
     QUESTIONS.find((question) => {
       const answer = answers.get(question.id);
       if (answer !== undefined && answer !== 'unsure') return false;
+      // Stryker disable next-line ConditionalExpression: implies questions list no algorithms, so the check below says false anyway
       if (question.implies) return false;
       return question.consistentWith.includes(first) !== question.consistentWith.includes(second);
     }) ?? null

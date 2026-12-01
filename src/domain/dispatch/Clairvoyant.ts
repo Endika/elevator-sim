@@ -1,8 +1,7 @@
 import type { FloorId } from '../config/BuildingConfig';
 import type { CarView, DispatchContext, Dispatcher, HallCall } from '../ports/Dispatcher';
-import { performanceTime } from '../sim/Kinematics';
 import type { Passenger, PassengerStream } from '../traffic/PassengerStream';
-import { callsFor, claimedByOthers } from './assignment';
+import { callsFor, claimedByOthers, travelTime } from './assignment';
 
 /** Seconds a pre-positioned car must arrive *after* the passenger, so the landing is not empty. */
 const PRE_POSITION_MARGIN = 2;
@@ -32,7 +31,7 @@ export function clairvoyantOf(stream: PassengerStream, horizonSeconds = 120): Di
     name: 'clairvoyant',
 
     nextStop(car, context) {
-      const calls = car.spaceUsed >= car.capacity ? [] : callsFor(car, context);
+      const calls = callsFor(car, context);
       // Same rule as callsFor: half a place free is no use to anybody, so a nearly full car must
       // not keep touring the floors of people it could never take.
       const room = car.capacity - car.spaceUsed;
@@ -46,7 +45,7 @@ export function clairvoyantOf(stream: PassengerStream, horizonSeconds = 120): Di
         (passenger) =>
           !claimed.has(passenger.origin) &&
           passenger.arrivalTime + PRE_POSITION_MARGIN <=
-            context.now + travel(car.floor, passenger.origin, context),
+            context.now + travelTime(car.floor, passenger.origin, context),
       );
 
       const candidates = [
@@ -69,37 +68,30 @@ export function clairvoyantOf(stream: PassengerStream, horizonSeconds = 120): Di
   };
 }
 
-function cost(
+export function cost(
   candidate: FloorId,
   car: CarView,
   context: DispatchContext,
   calls: readonly HallCall[],
   future: readonly Passenger[],
 ): number {
-  const reach = travel(car.floor, candidate, context);
+  const reach = travelTime(car.floor, candidate, context);
 
   const waitingNow = calls.reduce((sum, call) => {
-    const beyond = call.floor === candidate ? 0 : travel(candidate, call.floor, context);
+    const beyond = travelTime(candidate, call.floor, context);
     return sum + call.waiting * (Math.max(0, context.now - call.since) + reach + beyond);
   }, 0);
 
   const waitingSoon = future.reduce((sum, passenger) => {
-    const beyond =
-      passenger.origin === candidate ? 0 : travel(candidate, passenger.origin, context);
+    const beyond = travelTime(candidate, passenger.origin, context);
     const servedAt = context.now + reach + beyond;
     return sum + Math.max(0, servedAt - passenger.arrivalTime);
   }, 0);
 
   const riding = car.carCalls.reduce((sum, floor) => {
-    const beyond = floor === candidate ? 0 : travel(candidate, floor, context);
+    const beyond = travelTime(candidate, floor, context);
     return sum + reach + beyond;
   }, 0);
 
   return waitingNow + waitingSoon + riding;
-}
-
-function travel(from: FloorId, to: FloorId, context: DispatchContext): number {
-  if (from === to) return 0;
-  const car = context.building.cars[0];
-  return car ? performanceTime(context.building.gap(from, to), car) : 0;
 }

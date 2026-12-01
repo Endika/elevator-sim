@@ -88,7 +88,7 @@ export function checkInvariants(stream: PassengerStream, result: SimResult): str
 
   if (result.carDistance < 0) problems.push('Cars travelled a negative distance.');
   if (result.carStarts < 0) problems.push('Cars set off a negative number of times.');
-  if (result.carStarts === 0 && result.journeys.length > 0 && unfinished < result.journeys.length) {
+  if (result.carStarts === 0 && unfinished < result.journeys.length) {
     problems.push('Somebody was carried without any car ever setting off.');
   }
 

@@ -4,11 +4,10 @@ export function percentile(values: readonly number[], p: number): number {
   if (p < 0 || p > 1) throw new Error(`Percentile must be between 0 and 1; got ${p}.`);
   const sorted = [...values].sort((a, b) => a - b);
   const rank = Math.ceil(p * sorted.length);
-  return sorted[Math.min(sorted.length - 1, Math.max(0, rank - 1))] ?? Number.NaN;
+  return sorted[Math.max(0, rank - 1)] ?? Number.NaN;
 }
 
 export function mean(values: readonly number[]): number {
-  if (values.length === 0) return Number.NaN;
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 

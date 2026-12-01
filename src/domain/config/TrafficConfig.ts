@@ -3,6 +3,8 @@
  * checked against published handling-capacity figures rather than only against ourselves.
  */
 
+import { isAtLeast, isNonNegative, isPositive, isShare, isWholeCount } from './ranges';
+
 export type TrafficPattern =
   | 'up-peak'
   | 'down-peak'
@@ -112,11 +114,11 @@ export function validateTraffic(traffic: TrafficConfig): string[] {
     );
   }
 
-  if (!(traffic.durationSeconds > 0) || !Number.isFinite(traffic.durationSeconds)) {
+  if (!isPositive(traffic.durationSeconds)) {
     problems.push(`The simulated period is ${traffic.durationSeconds} s; it must be positive.`);
   }
 
-  if (!(traffic.demandPercentPer5Min > 0) || !Number.isFinite(traffic.demandPercentPer5Min)) {
+  if (!isPositive(traffic.demandPercentPer5Min)) {
     problems.push(
       `Demand is ${traffic.demandPercentPer5Min}% of the population per 5 minutes; it must be ` +
         'greater than zero or nobody ever calls the lift.',
@@ -130,67 +132,55 @@ export function validateTraffic(traffic: TrafficConfig): string[] {
     );
   }
 
-  if (!(traffic.burstiness >= 1) || !Number.isFinite(traffic.burstiness)) {
+  if (!isAtLeast(traffic.burstiness, 1)) {
     problems.push(
       `Burstiness is ${traffic.burstiness}; 1 is a smooth Poisson process and higher values ` +
         'clump the arrivals, so it cannot be below 1.',
     );
   }
 
-  if (
-    !Number.isFinite(traffic.opportunistShare) ||
-    traffic.opportunistShare < 0 ||
-    traffic.opportunistShare > 1
-  ) {
+  if (!isShare(traffic.opportunistShare)) {
     problems.push(
       `${traffic.opportunistShare} is not a share of people; it runs from 0 (nobody boards a car ` +
         'going the wrong way) to 1 (everybody does).',
     );
   }
 
-  if (!Number.isFinite(traffic.stairsPatiencePerFloor) || traffic.stairsPatiencePerFloor < 0) {
+  if (!isNonNegative(traffic.stairsPatiencePerFloor)) {
     problems.push('Patience before taking the stairs cannot be negative.');
   }
 
-  if (!Number.isInteger(traffic.stairsMaxFloors) || traffic.stairsMaxFloors < 0) {
+  if (!isWholeCount(traffic.stairsMaxFloors)) {
     problems.push('The furthest anybody walks must be a whole number of floors, zero or more.');
   }
 
-  if (
-    !Number.isFinite(traffic.stairsAbleShare) ||
-    traffic.stairsAbleShare < 0 ||
-    traffic.stairsAbleShare > 1
-  ) {
+  if (!isShare(traffic.stairsAbleShare)) {
     problems.push(
       `${traffic.stairsAbleShare} is not a share of people; it runs from 0 (nobody can manage the ` +
         'stairs) to 1 (everybody can).',
     );
   }
 
-  if (!Number.isFinite(traffic.encumberedSpace) || traffic.encumberedSpace < 1) {
+  if (!isAtLeast(traffic.encumberedSpace, 1)) {
     problems.push(
       `Somebody with a pram takes ${traffic.encumberedSpace} places; it cannot be less than the ` +
         'one place anybody takes.',
     );
   }
 
-  if (
-    !Number.isFinite(traffic.doorBlockShare) ||
-    traffic.doorBlockShare < 0 ||
-    traffic.doorBlockShare > 1
-  ) {
+  if (!isShare(traffic.doorBlockShare)) {
     problems.push('The share of people who hold the doors runs from 0 to 1.');
   }
 
-  if (!Number.isFinite(traffic.doorBlockSeconds) || traffic.doorBlockSeconds < 0) {
+  if (!isNonNegative(traffic.doorBlockSeconds)) {
     problems.push('Holding the doors cannot take negative time.');
   }
 
-  if (!Number.isFinite(traffic.roundsPerHour) || traffic.roundsPerHour < 0) {
+  if (!isNonNegative(traffic.roundsPerHour)) {
     problems.push('Rounds per hour cannot be negative.');
   }
 
-  if (!Number.isInteger(traffic.roundStops) || traffic.roundStops < 0) {
+  if (!isWholeCount(traffic.roundStops)) {
     problems.push('A round visits a whole number of floors, zero or more.');
   }
 
