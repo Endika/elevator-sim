@@ -146,7 +146,7 @@ function standsApart(result: ExperimentResult, end: 'lowest' | 'highest'): Dispa
     .filter((other) => other !== leader)
     .every(
       (other) =>
-        // Stryker disable-next-line StringLiteral: the label does not select data but does seed the bootstrap draws, so in principle it could move an interval bound; the tested separations are far from zero and verdicts do not change
+        // Stryker disable next-line StringLiteral: the label does not select data but does seed the bootstrap draws, so in principle it could move an interval bound; the tested separations are far from zero and verdicts do not change
         comparePaired('waitMean', series(other), series(leader), true).verdict === expected,
     );
   return apart ? leader.dispatcher : null;
