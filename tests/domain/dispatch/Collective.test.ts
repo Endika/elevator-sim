@@ -80,3 +80,19 @@ describe('collective, boundaries of ahead and behind', () => {
     expect(collective.nextStop(car, context)).toBe(0);
   });
 });
+
+describe('collective, calls at its own floor', () => {
+  it.each(['up', 'down'] as const)(
+    'stays to clear a call at its own floor going %s',
+    (direction) => {
+      const car = carAt(4, { direction });
+      const other = direction === 'up' ? 'down' : 'up';
+      expect(collective.nextStop(car, contextWith([car], [call(4, other)]))).toBe(4);
+    },
+  );
+
+  it('goes to a call behind it rather than staying put', () => {
+    const car = carAt(4, { direction: 'up' });
+    expect(collective.nextStop(car, contextWith([car], [call(1, 'down')]))).toBe(1);
+  });
+});
