@@ -187,10 +187,12 @@ function trackOf(entries: readonly TraceEntry[]): CarTrack {
 function positionAt(track: CarTrack, time: number): number {
   let position = track.startFloor;
   for (const move of track.moves) {
+    // Stryker disable next-line EqualityOperator: at exactly the end the eased path has progress 1 and lands on `to`, as the branch does
     if (time >= move.end) {
       position = move.to;
       continue;
     }
+    // Stryker disable next-line EqualityOperator: at exactly the start the eased path has progress 0 and sits on `from`, where the previous move ended
     if (time <= move.start) break;
     const progress = (time - move.start) / (move.end - move.start);
     return move.from + (move.to - move.from) * ease(progress);

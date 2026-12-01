@@ -68,6 +68,7 @@ function hasNumberFields(record: Record<string, unknown>, fields: readonly strin
 }
 
 function isEnumValue<T extends string>(values: readonly T[], value: unknown): value is T {
+  // Stryker disable next-line ConditionalExpression: includes() on a list of strings is already false for anything that is not one
   return typeof value === 'string' && (values as readonly string[]).includes(value);
 }
 

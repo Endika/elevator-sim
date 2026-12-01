@@ -44,6 +44,9 @@ describe('isSweepRequest', () => {
     expect(isSweepRequest({ scenario: { ...DEFAULT_SCENARIO, dispatchers: ['made-up'] } })).toBe(
       false,
     );
+    expect(
+      isSweepRequest({ scenario: { ...DEFAULT_SCENARIO, dispatchers: ['fcfs', 'made-up'] } }),
+    ).toBe(false);
     const { dispatchers, ...rest } = DEFAULT_SCENARIO;
     expect(isSweepRequest({ scenario: rest })).toBe(false);
   });

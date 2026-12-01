@@ -1,4 +1,5 @@
 import { experimentSpecOf, runExperiment } from '@application/Experiment';
+import { meanWaitOf } from '@application/MeanWait';
 import { buildingOf, DEFAULT_SCENARIO, trafficConfigOf } from '@application/Scenario';
 import { Building } from '@domain/building/Building';
 import { OFFICE_MID, RESIDENTIAL_LOW } from '@domain/config/presets';
@@ -216,5 +217,72 @@ describe('the passenger stream is untouched by the experiment', () => {
       seeds: 5,
     });
     expect(JSON.stringify(generateStream(residential, RESIDENTIAL_TRAFFIC, 3))).toBe(before);
+  });
+});
+
+describe('what the experiment is told to vary', () => {
+  const traffic = {
+    ...OFFICE_TRAFFIC,
+    durationSeconds: 600,
+    doorBlockShare: 0.2,
+    doorBlockSeconds: 60,
+  };
+  const spec = {
+    building: office,
+    traffic,
+    dispatchers: ['collective', 'fcfs'],
+    baseline: 'collective',
+    seeds: 2,
+  } as const;
+  const parked = { ...OFFICE_MID, idlePolicy: 'stay-put' } as const;
+
+  it('runs with the idle policy it is given, and reports it', () => {
+    const overridden = runExperiment({ ...spec, idlePolicy: 'stay-put' });
+    const native = runExperiment({ ...spec, building: Building.of(parked) });
+    expect(overridden.idlePolicy).toBe('stay-put');
+    expect(overridden.aggregates).toEqual(native.aggregates);
+    expect(overridden.blockedDoorsCost).toEqual(native.blockedDoorsCost);
+    expect(overridden.aggregates).not.toEqual(runExperiment(spec).aggregates);
+  });
+
+  it("falls back to the building's own idle policy, and reports that", () => {
+    expect(runExperiment(spec).idlePolicy).toBe('return-to-entrance');
+  });
+
+  it('starts counting seeds where it is told to', () => {
+    const shifted = runExperiment({ ...spec, firstSeed: 5 });
+    expect(shifted.aggregates[0]?.perSeed.map((entry) => entry.seed)).toEqual([5, 6]);
+    expect(shifted.blockedDoorsCost?.withBlocking).toBeCloseTo(
+      meanWaitOf({ ...spec, dispatcher: 'collective', firstSeed: 5 }),
+      9,
+    );
+    expect(shifted.blockedDoorsCost?.without).toBeCloseTo(
+      meanWaitOf({
+        ...spec,
+        traffic: { ...traffic, doorBlockShare: 0 },
+        dispatcher: 'collective',
+        firstSeed: 5,
+      }),
+      9,
+    );
+  });
+
+  it('measures the cost of door-holders for the baseline, under the idle policy it is given', () => {
+    const cost = runExperiment({ ...spec, idlePolicy: 'stay-put' }).blockedDoorsCost;
+    expect(cost?.withBlocking).toBeCloseTo(
+      meanWaitOf({ ...spec, dispatcher: 'collective', idlePolicy: 'stay-put' }),
+      9,
+    );
+  });
+
+  it.each([
+    [0, 60],
+    [0.2, 0],
+  ])('has no cost to report when %s of people hold the doors for %s s', (share, seconds) => {
+    const quiet = runExperiment({
+      ...spec,
+      traffic: { ...traffic, doorBlockShare: share, doorBlockSeconds: seconds },
+    });
+    expect(quiet.blockedDoorsCost).toBeNull();
   });
 });

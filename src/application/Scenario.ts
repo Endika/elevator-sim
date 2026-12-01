@@ -73,6 +73,7 @@ export function scenarioFromPreset(name: PresetName): Scenario {
   const first = preset.floors[0];
   const second = preset.floors[1];
   const height =
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: every preset has two floors; the guard only satisfies noUncheckedIndexedAccess
     first && second
       ? second.heightAboveGround - first.heightAboveGround
       : DEFAULT_SCENARIO.floorHeight;
@@ -82,6 +83,7 @@ export function scenarioFromPreset(name: PresetName): Scenario {
     floorsAbove: above.length,
     basements: below.length,
     floorHeight: height,
+    // Stryker disable next-line OptionalChaining: every preset has a floor above the entrance; the chain only satisfies noUncheckedIndexedAccess
     peoplePerFloor: above[0]?.population ?? DEFAULT_SCENARIO.peoplePerFloor,
     cars: preset.cars.length,
     destinationEntry: preset.destinationEntry,
@@ -99,6 +101,7 @@ export function buildingConfigOf(scenario: Scenario): BuildingConfig {
     to: scenario.floorsAbove,
     floorHeight: scenario.floorHeight,
     populationPerFloor: scenario.peoplePerFloor,
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: with no basements both branches yield the same floors (-0 and 0 are the same entrance)
     entrances: scenario.basements > 0 ? [-scenario.basements, 0] : [0],
   });
 

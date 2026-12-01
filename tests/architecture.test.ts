@@ -63,3 +63,37 @@ describe('domain layer purity', () => {
     },
   );
 });
+
+describe('purity checker, edge cases', () => {
+  it('flags every way of reaching out of the layer, however the import is spaced', () => {
+    for (const source of [
+      "import fs from 'node:fs';",
+      "import x from '@presentation/Chart';",
+      "import x from '@infrastructure/Repo';",
+      "import x from '../presentation/Chart';",
+      "import x from '../infrastructure/Repo';",
+      "export * from '../infrastructure/Repo';",
+      "  import x from 'node:fs';",
+      "const a = 1;\n\t export { x } from 'node:fs';",
+      "import{x}from'node:fs';",
+    ]) {
+      expect(findForbiddenImports(source), source).toHaveLength(1);
+    }
+  });
+
+  it('leaves alone a specifier that merely contains a forbidden prefix', () => {
+    for (const source of [
+      "import x from './node:fs';",
+      "import x from 'lib/@presentation/Chart';",
+      "import x from 'lib/@infrastructure/Repo';",
+      "import x from './a/../presentation/Chart';",
+      "import x from './a/../infrastructure/Repo';",
+    ]) {
+      expect(findForbiddenImports(source), source).toEqual([]);
+    }
+  });
+
+  it('sees through a comment that splits a name', () => {
+    expect(findForbiddenGlobals('Math./* why */random()')).toEqual(['Math.random']);
+  });
+});
