@@ -131,6 +131,12 @@ describe('nextWeightedIndex', () => {
     }
   });
 
+  it('sends a draw that lands exactly on a running total to the next weight', () => {
+    const draw = createPrng(7).nextUint32();
+    const weights = [draw, 2 ** 32 - draw];
+    expect(createPrng(7).nextWeightedIndex(weights)).toBe(1);
+  });
+
   it('rejects all-zero weights instead of guessing', () => {
     expect(() => createPrng(1).nextWeightedIndex([0, 0])).toThrow(/nothing to choose/);
   });

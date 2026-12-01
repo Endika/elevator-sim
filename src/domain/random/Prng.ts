@@ -84,6 +84,7 @@ export function createPrng(seed: number): Prng {
 
     const target = nextFloat() * total;
     let cumulative = 0;
+    // Stryker disable next-line EqualityOperator: one step past the end adds a missing weight of zero and cannot satisfy the test below
     for (let i = 0; i < weights.length; i += 1) {
       cumulative += weights[i] ?? 0;
       if (target < cumulative) return i;

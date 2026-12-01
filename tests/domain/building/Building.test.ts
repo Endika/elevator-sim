@@ -40,6 +40,14 @@ describe('queries', () => {
     expect(tower.middle?.label).toBe('12');
   });
 
+  it('has one button only on landings above the entrance of a down-only building', () => {
+    const downOnly = Building.of({ ...TOWER, landingButtons: 'down-only' });
+    expect(downOnly.singleButtonAt(3)).toBe(true);
+    expect(downOnly.singleButtonAt(0)).toBe(false);
+    expect(downOnly.singleButtonAt(-2)).toBe(false);
+    expect(tower.singleButtonAt(3)).toBe(false);
+  });
+
   it('reports whether lobbies take destinations', () => {
     expect(residential.destinationEntry).toBe(false);
     expect(tower.destinationEntry).toBe(true);

@@ -97,8 +97,9 @@ describe('travelTime', () => {
     expect(travelTime(4, 1, context)).toBe(hop(3));
   });
 
-  it('is nothing when the car is already there', () => {
-    expect(travelTime(2, 2, context)).toBe(0);
+  it('is nothing when the car is already there, even with doors that take time', () => {
+    const slowDoors = contextWith([], [], Building.of(RESIDENTIAL_LOW));
+    expect(travelTime(2, 2, slowDoors)).toBe(0);
   });
 
   it('is nothing for a building without cars', () => {

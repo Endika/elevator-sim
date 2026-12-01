@@ -46,3 +46,37 @@ describe('collective, remaining paths', () => {
     expect(collective.nextStop(car, context)).toBe(7);
   });
 });
+
+describe('collective, boundaries of ahead and behind', () => {
+  it.each([[[9, 3]], [[3, 9]]])(
+    'picks the nearest of the stops %j, in either order',
+    (carCalls) => {
+      const car = carAt(4, { carCalls });
+      expect(collective.nextStop(car, contextWith([car], []))).toBe(3);
+    },
+  );
+
+  it('turns up for a stop at its own floor, and boards downward there', () => {
+    const car = carAt(4, { carCalls: [4] });
+    expect(collective.boardingDirection(car, contextWith([car], []))).toBe('down');
+  });
+
+  it.each(['up', 'down'] as const)(
+    'does not count its own floor as ahead going %s',
+    (direction) => {
+      const car = carAt(4, { direction, carCalls: [4] });
+      expect(collective.nextStop(car, contextWith([car], []))).toBeNull();
+    },
+  );
+
+  it('turns round for a passenger behind it, not for the floor it stands on', () => {
+    const car = carAt(3, { direction: 'up', carCalls: [3, 1] });
+    expect(collective.nextStop(car, contextWith([car], []))).toBe(1);
+  });
+
+  it('reverses at the furthest opposite call ahead when travelling down', () => {
+    const car = carAt(5, { direction: 'down' });
+    const context = contextWith([car], [call(2, 'up'), call(0, 'up')]);
+    expect(collective.nextStop(car, context)).toBe(0);
+  });
+});
