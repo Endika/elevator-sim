@@ -1,8 +1,6 @@
 import { IDLE_POLICIES } from '../domain/config/BuildingConfig';
 import { DISPATCHERS, type DispatcherName } from '../domain/dispatch/registry';
-import { mean } from '../domain/metrics/Percentiles';
-import { runSimulation } from '../domain/sim/Simulation';
-import { generateStream } from '../domain/traffic/PassengerStream';
+import { meanWaitOf } from './MeanWait';
 import { buildingOf, type Scenario, trafficConfigOf } from './Scenario';
 
 /**
@@ -44,6 +42,7 @@ export function adviceFor(
     detail: string;
     effort: Effort;
     scenario: Scenario;
+    dispatcher?: DispatcherName;
   }[] = [];
 
   for (const name of Object.keys(DISPATCHERS) as DispatcherName[]) {
@@ -53,7 +52,8 @@ export function adviceFor(
       label: `Switch the controller to ${name}`,
       detail: 'A different dispatching rule in the same lift.',
       effort: 'a phone call',
-      scenario: { ...scenario, dispatchers: [name, baseline] },
+      scenario,
+      dispatcher: name,
     });
   }
 
@@ -120,10 +120,7 @@ export function adviceFor(
   step();
 
   const levers = candidates.map((candidate) => {
-    const algorithm = candidate.id.startsWith('algorithm:')
-      ? (candidate.id.slice('algorithm:'.length) as DispatcherName)
-      : baseline;
-    const waitAfter = meanWait(candidate.scenario, algorithm);
+    const waitAfter = meanWait(candidate.scenario, candidate.dispatcher ?? baseline);
     step();
     return {
       id: candidate.id,
@@ -143,26 +140,11 @@ export function adviceFor(
 
 /** Mean waiting time over the scenario's seeds, for one algorithm. */
 function meanWait(scenario: Scenario, dispatcher: DispatcherName): number {
-  const building = buildingOf(scenario);
-  const traffic = trafficConfigOf(scenario);
-  const perSeed: number[] = [];
-
-  for (let offset = 0; offset < scenario.seeds; offset += 1) {
-    const stream = generateStream(building, traffic, 1 + offset);
-    const result = runSimulation({
-      building,
-      stream,
-      dispatcher: DISPATCHERS[dispatcher],
-      idlePolicy: scenario.idlePolicy,
-    });
-    perSeed.push(
-      mean(
-        result.journeys
-          .filter((journey) => journey.boardedAt !== null)
-          .map((journey) => (journey.boardedAt ?? 0) - journey.calledAt),
-      ),
-    );
-  }
-
-  return mean(perSeed);
+  return meanWaitOf({
+    building: buildingOf(scenario),
+    traffic: trafficConfigOf(scenario),
+    dispatcher,
+    idlePolicy: scenario.idlePolicy,
+    seeds: scenario.seeds,
+  });
 }

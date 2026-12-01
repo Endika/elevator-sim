@@ -7,6 +7,7 @@ import { comparePaired, type PairedResult } from '../domain/metrics/PairedCompar
 import { mean, standardDeviation } from '../domain/metrics/Percentiles';
 import { runSimulation } from '../domain/sim/Simulation';
 import { generateStream } from '../domain/traffic/PassengerStream';
+import { meanWaitOf } from './MeanWait';
 import { buildingOf, type Scenario, trafficConfigOf } from './Scenario';
 
 export interface ExperimentSpec {
@@ -92,6 +93,8 @@ export function runExperiment(spec: ExperimentSpec, onProgress?: Progress): Expe
   const perDispatcher = new Map<DispatcherName, Metrics[]>(
     spec.dispatchers.map((name) => [name, []]),
   );
+  // Stryker disable next-line ArrayDeclaration: every algorithm was seeded into the map above, so the fallback is never taken
+  const runsOf = (name: DispatcherName): Metrics[] => perDispatcher.get(name) ?? [];
   const total = spec.seeds * spec.dispatchers.length;
   let done = 0;
 
@@ -106,14 +109,14 @@ export function runExperiment(spec: ExperimentSpec, onProgress?: Progress): Expe
         dispatcher: DISPATCHERS[name],
         ...(spec.idlePolicy ? { idlePolicy: spec.idlePolicy } : {}),
       });
-      perDispatcher.get(name)?.push(metricsOf(spec.building, result, spec.traffic.durationSeconds));
+      runsOf(name).push(metricsOf(spec.building, result, spec.traffic.durationSeconds));
       done += 1;
       onProgress?.(done, total);
     }
   }
 
   const aggregates: Aggregate[] = spec.dispatchers.map((name) => {
-    const perSeed = perDispatcher.get(name) ?? [];
+    const perSeed = runsOf(name);
     return {
       dispatcher: name,
       perSeed,
@@ -122,15 +125,17 @@ export function runExperiment(spec: ExperimentSpec, onProgress?: Progress): Expe
     };
   });
 
-  const baselineSeries = seriesOf(perDispatcher.get(spec.baseline) ?? []);
+  const baselineSeries = seriesOf(runsOf(spec.baseline));
   const comparisons = spec.dispatchers
     .filter((name) => name !== spec.baseline)
     .flatMap((name) => {
-      const candidate = seriesOf(perDispatcher.get(name) ?? []);
+      const candidate = seriesOf(runsOf(name));
       return NUMERIC_METRICS.map((metric) =>
         comparePaired(
           metric,
+          // Stryker disable next-line ArrayDeclaration: seriesOf fills every compared metric
           { name: spec.baseline, values: baselineSeries[metric] ?? [] },
+          // Stryker disable next-line ArrayDeclaration: seriesOf fills every compared metric
           { name, values: candidate[metric] ?? [] },
           LOWER_IS_BETTER.has(metric as keyof Metrics),
         ),
@@ -152,27 +157,8 @@ export function runExperiment(spec: ExperimentSpec, onProgress?: Progress): Expe
 function costOfBlockedDoors(spec: ExperimentSpec): BlockedDoorsCost | null {
   if (spec.traffic.doorBlockShare <= 0 || spec.traffic.doorBlockSeconds <= 0) return null;
 
-  const firstSeed = spec.firstSeed ?? 1;
-  const meanWaitWith = (traffic: typeof spec.traffic): number => {
-    const waits: number[] = [];
-    for (let offset = 0; offset < spec.seeds; offset += 1) {
-      const stream = generateStream(spec.building, traffic, firstSeed + offset);
-      const result = runSimulation({
-        building: spec.building,
-        stream,
-        dispatcher: DISPATCHERS[spec.baseline],
-        ...(spec.idlePolicy ? { idlePolicy: spec.idlePolicy } : {}),
-      });
-      waits.push(
-        mean(
-          result.journeys
-            .filter((journey) => journey.boardedAt !== null)
-            .map((journey) => (journey.boardedAt ?? 0) - journey.calledAt),
-        ),
-      );
-    }
-    return mean(waits);
-  };
+  const meanWaitWith = (traffic: typeof spec.traffic): number =>
+    meanWaitOf({ ...spec, traffic, dispatcher: spec.baseline });
 
   const withBlocking = meanWaitWith(spec.traffic);
   const without = meanWaitWith({ ...spec.traffic, doorBlockShare: 0 });
