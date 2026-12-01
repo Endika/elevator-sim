@@ -96,6 +96,7 @@ export function decodeScenario(query: string): Scenario {
 
   const number = (key: string, fallback: number, { integer = false } = {}): number => {
     const raw = params.get(key);
+    // Stryker disable next-line ConditionalExpression: Number(null) is 0, which the check below rejects with the same fallback
     if (raw === null) return fallback;
     const value = Number(raw);
     if (!Number.isFinite(value) || value <= 0) return fallback;
@@ -118,9 +119,11 @@ export function decodeScenario(query: string): Scenario {
 
   const oneOf = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => {
     const raw = params.get(key);
+    // Stryker disable next-line ConditionalExpression: includes() is false for null, so dropping the null check returns the same fallback
     return raw !== null && (allowed as readonly string[]).includes(raw) ? (raw as T) : fallback;
   };
 
+  // Stryker disable next-line StringLiteral: any placeholder names no algorithm, so it filters out like the empty string
   const dispatchers = (params.get(KEYS.dispatchers) ?? '')
     .split(',')
     .filter((name): name is DispatcherName =>

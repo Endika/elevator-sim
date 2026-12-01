@@ -25,26 +25,28 @@ describe('the up-peak round trip check', () => {
   const collective = result.aggregates[0];
   if (!collective) throw new Error('The experiment ran no algorithm.');
 
-  it('derives its load from the per-seed deliveries', () => {
-    const delivered =
-      collective.perSeed.reduce((sum, metrics) => sum + metrics.delivered, 0) /
-      collective.perSeed.length;
-    expect(delivered).toBeGreaterThan(0);
-    const car = office.cars[0];
-    if (!car) throw new Error('The office has no car.');
-    const expected = analyseUpPeak({
-      building: office,
-      passengersPerTrip: Math.max(1, Math.min(car.capacity, delivered / 10)),
-    }).roundTripTime;
+  const withDelivered = (delivered: number) => ({
+    ...collective,
+    perSeed: collective.perSeed.map((metrics) => ({ ...metrics, delivered })),
+  });
+  const car = office.cars[0];
+  if (!car) throw new Error('The office has no car.');
 
-    expect(upPeakRoundTripOf(office, collective)).toBeCloseTo(expected, 10);
+  // Load is a tenth of what was delivered, at least one person and at most a full car.
+  it.each([
+    [5, 1],
+    [20, 2],
+    [10_000, car.capacity],
+  ])('turns %s deliveries into %s passengers a trip', (delivered, passengersPerTrip) => {
+    const expected = analyseUpPeak({ building: office, passengersPerTrip }).roundTripTime;
+    expect(upPeakRoundTripOf(office, withDelivered(delivered))).toBeCloseTo(expected, 10);
+  });
+
+  it('has nothing to say for a building with no car', () => {
+    expect(upPeakRoundTripOf(Building.of({ ...OFFICE_MID, cars: [] }), collective)).toBeNull();
   });
 
   it('has nothing to say when nobody was delivered', () => {
-    const empty = {
-      ...collective,
-      perSeed: collective.perSeed.map((metrics) => ({ ...metrics, delivered: 0 })),
-    };
-    expect(upPeakRoundTripOf(office, empty)).toBeNull();
+    expect(upPeakRoundTripOf(office, withDelivered(0))).toBeNull();
   });
 });
