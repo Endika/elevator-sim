@@ -290,6 +290,18 @@ describe('draws that land exactly on a threshold', () => {
     ]);
   });
 
+  it('lets a draw below the share make a courier squeeze into any car', async () => {
+    const stream = await generateWith(100, {
+      ...base,
+      opportunistShare: 0.75,
+      roundsPerHour: 3600,
+      roundStops: 2,
+    });
+    const legs = stream.passengers.filter((p) => p.id > 3);
+    expect(legs).toHaveLength(6);
+    expect(legs.every((p) => p.boardsAnyDirection)).toBe(true);
+  });
+
   it('starts nothing at the very end of the period', async () => {
     const stream = await generateWith(400, { ...base, roundsPerHour: 3600, roundStops: 2 });
     expect(stream.passengers).toEqual([]);

@@ -110,12 +110,14 @@ export function runSimulation(options: SimOptions): SimResult & { readonly trace
   for (const passenger of stream.passengers) {
     queue.push(passenger.arrivalTime, PRIORITY.passengerArrival, {
       kind: 'arrival',
+      // Stryker disable next-line UnaryOperator: arrival and give-up events never read the car index
       carIndex: -1,
       passenger,
     });
   }
 
   const record = (car: CarState, kind: string): void => {
+    // Stryker disable next-line ConditionalExpression: the entries are only returned when tracing was asked for, so recording them anyway changes nothing
     if (!options.trace) return;
     trace.push({
       time: now,
@@ -213,6 +215,7 @@ export function runSimulation(options: SimOptions): SimResult & { readonly trace
   const depart = (car: CarState, target: FloorId, kind: 'reachedStop' | 'reachedPark'): void => {
     const distance = building.gap(car.floor, target);
     car.target = target;
+    // Stryker disable next-line EqualityOperator: a car never departs for the floor it is on
     car.direction = target > car.floor ? 'up' : 'down';
     car.activity = kind === 'reachedStop' ? 'moving' : 'parking';
     car.idleSince = null;
@@ -242,12 +245,14 @@ export function runSimulation(options: SimOptions): SimResult & { readonly trace
     if (passenger.patienceSeconds !== null) {
       queue.push(passenger.arrivalTime + passenger.patienceSeconds, PRIORITY.passengerArrival, {
         kind: 'giveUp',
+        // Stryker disable next-line UnaryOperator: arrival and give-up events never read the car index
         carIndex: -1,
         passenger,
       });
     }
 
     for (const car of cars) {
+      // Stryker disable next-line ConditionalExpression: a decision for a car that is not idle does nothing, and every car schedules its own when it becomes idle
       if (car.activity === 'idle') scheduleDecision(car);
     }
   };
@@ -300,7 +305,7 @@ export function runSimulation(options: SimOptions): SimResult & { readonly trace
 
   const handleReachedStop = (car: CarState): void => {
     const target = car.target;
-    // Stryker disable next-line CallExpression: reachedStop is only queued by depart, which sets the target
+    // Stryker disable next-line CallExpression,ConditionalExpression: reachedStop is only queued by depart, which sets the target
     if (target === null) throw new Error(`Car ${car.index + 1} arrived without a target.`);
     car.floor = target;
     car.target = null;
@@ -346,6 +351,7 @@ export function runSimulation(options: SimOptions): SimResult & { readonly trace
     const boardingBase = now + alighting.length * tp;
     boarding.forEach((passenger, position) => {
       const journey = journeys.get(passenger.id);
+      // Stryker disable next-line ConditionalExpression: everybody boarding was registered when they arrived
       if (journey) journey.boardedAt = boardingBase + (position + 1) * tp;
       car.onboard.push(passenger);
     });
@@ -355,6 +361,7 @@ export function runSimulation(options: SimOptions): SimResult & { readonly trace
     for (const passenger of wanted) {
       if (boarded.has(passenger.id)) continue;
       const journey = journeys.get(passenger.id);
+      // Stryker disable next-line ConditionalExpression: everybody waiting was registered when they arrived
       if (journey) journey.leftBehind += 1;
     }
 
@@ -363,14 +370,14 @@ export function runSimulation(options: SimOptions): SimResult & { readonly trace
       queued.filter((p) => !boarded.has(p.id)),
     );
 
-    // Stryker disable BlockStatement,StringLiteral,ArithmeticOperator: defensive, boarding is capped by the free room so the capacity can never be exceeded
+    // Stryker disable BlockStatement,StringLiteral,ArithmeticOperator,ConditionalExpression,EqualityOperator,CallExpression: defensive, boarding is capped by the free room so the capacity can never be exceeded
     if (spaceIn(car) > car.spec.capacity + 1e-9) {
       throw new Error(
         `Car ${car.index + 1} is carrying ${spaceIn(car)} places' worth of people, over its ` +
           `capacity of ${car.spec.capacity}.`,
       );
     }
-    // Stryker restore BlockStatement,StringLiteral,ArithmeticOperator
+    // Stryker restore BlockStatement,StringLiteral,ArithmeticOperator,ConditionalExpression,EqualityOperator,CallExpression
 
     // A stop where nobody could fit is not a pointless stop, it is a full car. Only count the
     // stops where there was nothing to do at all, which is the dispatcher's fault.
@@ -439,16 +446,18 @@ export function runSimulation(options: SimOptions): SimResult & { readonly trace
 
     const event = next.payload;
     if (event.kind === 'arrival') {
+      // Stryker disable next-line ConditionalExpression: arrival events always carry their passenger
       if (event.passenger) handleArrival(event.passenger);
       continue;
     }
     if (event.kind === 'giveUp') {
+      // Stryker disable next-line ConditionalExpression: give-up events always carry their passenger
       if (event.passenger) handleGiveUp(event.passenger);
       continue;
     }
 
     const car = cars[event.carIndex];
-    // Stryker disable next-line CallExpression: every queued event names a car that exists
+    // Stryker disable next-line CallExpression,ConditionalExpression: every queued event names a car that exists
     if (!car) throw new Error(`Event refers to car ${event.carIndex}, which does not exist.`);
     handlers[event.kind](car);
   }

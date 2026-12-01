@@ -539,3 +539,93 @@ describe('parking', () => {
     expect(later?.idleSince).toBe(closed);
   });
 });
+
+describe('timing and state details', () => {
+  const onePassenger = (arrivalTime: number) =>
+    streamOf([passenger({ arrivalTime })], { durationSeconds: 10 });
+
+  it('stops processing at the stream duration plus the drain given', () => {
+    const run = (arrivalTime: number) => () =>
+      runSimulation({
+        building: residential,
+        stream: onePassenger(arrivalTime),
+        dispatcher: nearestFirst,
+        drainSeconds: 20,
+      });
+    expect(run(30)().journeys).toHaveLength(1);
+    expect(run(35)).toThrow('Passenger 1 was never registered.');
+  });
+
+  it('lets the next person board after the last one has stepped out', () => {
+    const stream = streamOf([
+      passenger({ id: 1, arrivalTime: 0, origin: 0, destination: 3 }),
+      passenger({ id: 2, arrivalTime: 0, origin: 3, destination: 0 }),
+    ]);
+    const result = runSimulation({
+      building: Building.of({ ...RESIDENTIAL_LOW, idlePolicy: 'stay-put' }),
+      stream,
+      dispatcher: nearestFirst,
+    });
+    const [out, back] = result.journeys;
+    expect((back?.boardedAt ?? 0) - (out?.arrivedAt ?? 0)).toBeCloseTo(
+      RESIDENTIAL_CAR.passengerTransferTime,
+      9,
+    );
+  });
+
+  it('allows three fruitless stops in a row but not four', () => {
+    const stream = streamOf([passenger({ arrivalTime: 0, origin: 0, destination: 3 })]);
+    const stalling = (stops: number): Dispatcher => {
+      let asked = 0;
+      return {
+        name: 'staller',
+        nextStop(car, context) {
+          asked += 1;
+          return asked <= stops ? 2 : nearestFirst.nextStop(car, context);
+        },
+        boardingDirection: () => 'any',
+      };
+    };
+    const run = (stops: number) =>
+      runSimulation({ building: residential, stream, dispatcher: stalling(stops) });
+    expect(run(3).unfinished).toBe(0);
+    expect(() => run(4)).toThrow('keeps stopping car 1 at floor 2');
+  });
+
+  it('answers a call that only shows up when the idle check looks again', () => {
+    let asked = 0;
+    const slow: Dispatcher = {
+      name: 'slow',
+      nextStop(car, context) {
+        asked += 1;
+        return asked === 1 ? null : nearestFirst.nextStop(car, context);
+      },
+      boardingDirection: () => 'any',
+    };
+    const stream = streamOf([passenger({ arrivalTime: 0, origin: 3, destination: 0 })]);
+    const result = runSimulation({
+      building: Building.of({ ...RESIDENTIAL_LOW, idlePolicy: 'stay-put' }),
+      stream,
+      dispatcher: slow,
+    });
+    expect(result.unfinished).toBe(0);
+  });
+
+  it('shows the dispatcher which way each car last departed', () => {
+    const directions: (string | null)[] = [];
+    const watching: Dispatcher = {
+      ...nearestFirst,
+      nextStop(car, context) {
+        directions.push(car.direction);
+        return nearestFirst.nextStop(car, context);
+      },
+    };
+    runSimulation({
+      building: Building.of({ ...RESIDENTIAL_LOW, idlePolicy: 'stay-put' }),
+      stream: streamOf([passenger({ arrivalTime: 0, origin: 4, destination: 0 })]),
+      dispatcher: watching,
+    });
+    expect(directions).toContain('up');
+    expect(directions).toContain('down');
+  });
+});

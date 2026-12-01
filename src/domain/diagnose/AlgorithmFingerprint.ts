@@ -65,7 +65,7 @@ export function fingerprint(answers: ReadonlyMap<string, Answer>): Fingerprint {
 
   return {
     candidates,
-    // Stryker disable next-line EqualityOperator: with the current questions no unique leader ever scores exactly 0
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: best always exists, and with the current questions no unique leader ever scores exactly 0
     identified: best && !ambiguous && best.score > 0 ? best.name : null,
     ambiguous,
     // Stryker disable next-line ConditionalExpression,LogicalOperator: best and runnerUp always exist, see above
