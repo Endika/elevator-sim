@@ -71,6 +71,7 @@ function bootstrapInterval(
   label: string,
 ): readonly [number, number] {
   const prng = createPrng(deriveSeed(differences.length, `bootstrap:${label}`));
+  // Stryker disable next-line ArrayDeclaration: the mutant's non-numeric element sorts to the front and shifts both nearest-ranks by exactly itself, so the interval is unchanged
   const means: number[] = [];
 
   for (let resample = 0; resample < BOOTSTRAP_RESAMPLES; resample += 1) {
