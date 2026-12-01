@@ -61,6 +61,7 @@ export class RunTimeline {
   private readonly transferTime: number;
 
   constructor(building: Building, result: SimResult & { readonly trace?: readonly TraceEntry[] }) {
+    // Stryker disable next-line ArrayDeclaration: a placeholder string has no carIndex (filtered out of every track) and no time (so `?? result.endTime` still applies)
     const trace = result.trace ?? [];
     this.journeys = result.journeys;
     this.transferTime = building.cars[0]?.passengerTransferTime ?? 1;
@@ -153,6 +154,7 @@ export class RunTimeline {
 
 function trackOf(entries: readonly TraceEntry[]): CarTrack {
   const moves: Move[] = [];
+  // Stryker disable next-line ArrayDeclaration: a placeholder string has no start or end, so every comparison against it is false and `some` ignores it
   const doorWindows: { start: number; end: number }[] = [];
   const occupancy: { time: number; onboard: number }[] = [];
 

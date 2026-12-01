@@ -237,6 +237,12 @@ describe('which verdict is reached', () => {
       expect(extras(means)).toBe(plain + added);
     });
 
+    it("reads the baseline's own figures wherever it sits", () => {
+      const reordered = { etd: shifted(0), collective: shifted(0) };
+      const { points } = verdictWith({ waits: reordered, means: { abandoned: 3 } });
+      expect(points.length).toBe(verdictWith({ waits: reordered }).points.length + 1);
+    });
+
     it('quotes how many give up and how long the captive wait', () => {
       const { points } = verdictWith({
         waits,

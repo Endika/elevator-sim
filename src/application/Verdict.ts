@@ -112,13 +112,14 @@ export function verdictOf(scenario: Scenario, result: ExperimentResult): Verdict
 
   // Stryker restore StringLiteral
 
+  // Stryker disable StringLiteral: copy
   const headline = !algorithmMatters
     ? 'For this building the algorithm barely matters — your time goes into the doors.'
     : best
       ? `${best} is the best fit for this building${worst ? `, and ${worst} the worst.` : '.'}`
-      : // Stryker disable-next-line StringLiteral: copy
-        `No algorithm beats every other by more than seed noise${worst ? `, but ${worst} is the worst.` : '.'}`;
+      : `No algorithm beats every other by more than seed noise${worst ? `, but ${worst} is the worst.` : '.'}`;
 
+  // Stryker restore StringLiteral
   return { headline, points, best, algorithmMatters, doorShare };
 }
 
@@ -145,7 +146,7 @@ function standsApart(result: ExperimentResult, end: 'lowest' | 'highest'): Dispa
     .filter((other) => other !== leader)
     .every(
       (other) =>
-        // Stryker disable-next-line StringLiteral: the label only seeds the bootstrap, whose verdict does not change with it for the separations that matter
+        // Stryker disable-next-line StringLiteral: the label does not select data but does seed the bootstrap draws, so in principle it could move an interval bound; the tested separations are far from zero and verdicts do not change
         comparePaired('waitMean', series(other), series(leader), true).verdict === expected,
     );
   return apart ? leader.dispatcher : null;
