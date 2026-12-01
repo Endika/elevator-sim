@@ -6,37 +6,13 @@ import { collective } from '@domain/dispatch/Collective';
 import { fcfs } from '@domain/dispatch/Fcfs';
 import { nearestCar } from '@domain/dispatch/NearestCar';
 import { DISPATCHER_NAMES, DISPATCHERS } from '@domain/dispatch/registry';
-import type { CarView, DispatchContext, HallCall } from '@domain/ports/Dispatcher';
 import { checkInvariants, waitOf } from '@domain/sim/invariants';
 import { runSimulation } from '@domain/sim/Simulation';
 import { generateStream } from '@domain/traffic/PassengerStream';
 import { describe, expect, it } from 'vitest';
+import { call, carAt, contextWith } from '../../helpers/domainDispatch';
 
 const residential = Building.of(RESIDENTIAL_LOW);
-
-function carAt(floor: number, overrides: Partial<CarView> = {}): CarView {
-  return {
-    index: 0,
-    floor,
-    target: null,
-    activity: 'idle',
-    direction: null,
-    onboard: 0,
-    spaceUsed: 0,
-    capacity: 6,
-    carCalls: [],
-    idleSince: 0,
-    ...overrides,
-  };
-}
-
-function call(floor: number, direction: 'up' | 'down', since = 0): HallCall {
-  return { floor, direction, since, waiting: 1, smallestSpace: 1 };
-}
-
-function contextWith(cars: readonly CarView[], hallCalls: readonly HallCall[]): DispatchContext {
-  return { building: residential, now: 100, cars, hallCalls };
-}
 
 describe('collective sweeps and then reverses', () => {
   it('takes the nearest call in its direction of travel', () => {

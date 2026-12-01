@@ -73,6 +73,27 @@ describe('the acceleration cap', () => {
   });
 });
 
+describe('the three flight cases, by their closed forms', () => {
+  // With these figures the case boundaries are 0.25 m and 2.5 m apart.
+  const car = { ...RESIDENTIAL_CAR, ratedSpeed: 1, acceleration: 0.5, jerk: 1 };
+
+  it('uses the cube-root case below the rated-acceleration distance', () => {
+    expect(flightTime(0.1, car)).toBeCloseTo(Math.cbrt(3.2), 12);
+  });
+
+  it('switches to the second case exactly at the rated-acceleration distance', () => {
+    const d = ratedAccelerationDistance(car);
+    expect(d).toBe(0.25);
+    // The two forms agree mathematically; in floating point only the second gives this value.
+    expect(flightTime(d, car)).toBe(1.9999999999999998);
+  });
+
+  it('does not call an acceleration that exceeds the cap by a rounding error capped', () => {
+    const rounding = { ...car, ratedSpeed: 4, jerk: 1, acceleration: 2 + 1e-12 };
+    expect(accelerationIsCapped(rounding)).toBe(false);
+  });
+});
+
 describe('flightTime behaves like a lift', () => {
   it('takes no time to go nowhere', () => {
     expect(flightTime(0, RESIDENTIAL_CAR)).toBe(0);

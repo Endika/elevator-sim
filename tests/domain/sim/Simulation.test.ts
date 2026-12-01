@@ -1,14 +1,15 @@
 import { Building } from '@domain/building/Building';
-import type { FloorId } from '@domain/config/BuildingConfig';
+import type { BuildingConfig, FloorId, IdlePolicy } from '@domain/config/BuildingConfig';
 import { RESIDENTIAL_CAR } from '@domain/config/PhysicsDefaults';
 import { RESIDENTIAL_LOW } from '@domain/config/presets';
 import { TEXTBOOK_BEHAVIOUR, type TrafficConfig } from '@domain/config/TrafficConfig';
-import type { Dispatcher } from '@domain/ports/Dispatcher';
+import type { CarView, Dispatcher, HallCall } from '@domain/ports/Dispatcher';
 import { checkInvariants, timeToDestinationOf, waitOf } from '@domain/sim/invariants';
 import { flightTime } from '@domain/sim/Kinematics';
-import { runSimulation } from '@domain/sim/Simulation';
+import { directionOf, runSimulation } from '@domain/sim/Simulation';
 import { generateStream, type PassengerStream } from '@domain/traffic/PassengerStream';
 import { describe, expect, it } from 'vitest';
+import { passenger, streamOf } from '../../helpers/domainStream';
 
 /** An in-memory fake, not a mock: it really decides, it is just the simplest thing that can. */
 const nearestFirst: Dispatcher = {
@@ -307,5 +308,234 @@ describe('running out of time', () => {
     expect(result.unfinished).toBe(1);
     expect(result.journeys[0]?.arrivedAt).toBeNull();
     expect(checkInvariants(stream, result)).toEqual([]);
+  });
+});
+
+describe('what the dispatcher is shown', () => {
+  interface Snapshot {
+    time: number;
+    cars: readonly CarView[];
+    calls: readonly HallCall[];
+  }
+
+  const watcher = (seen: Snapshot[], next: Dispatcher['nextStop'] = () => null): Dispatcher => ({
+    name: 'watcher',
+    nextStop(car, context) {
+      seen.push({ time: context.now, cars: context.cars, calls: context.hallCalls });
+      return next(car, context);
+    },
+    boardingDirection: () => 'any',
+  });
+
+  const crowd = streamOf([
+    passenger({ id: 1, arrivalTime: 2, origin: 3, destination: 5 }),
+    passenger({ id: 2, arrivalTime: 4, origin: 3, destination: 1, spaceUnits: 2 }),
+    passenger({ id: 3, arrivalTime: 6, origin: 3, destination: 6, spaceUnits: 3 }),
+    passenger({ id: 4, arrivalTime: 8, origin: 5, destination: 0 }),
+  ]);
+
+  const callsSeen = (landingButtons: BuildingConfig['landingButtons']) => {
+    const seen: Snapshot[] = [];
+    runSimulation({
+      building: Building.of({ ...RESIDENTIAL_LOW, landingButtons, idlePolicy: 'stay-put' }),
+      stream: crowd,
+      dispatcher: watcher(seen),
+      drainSeconds: 100,
+    });
+    return seen.at(-1)?.calls;
+  };
+
+  it('shows an up and a down call per floor, with the oldest waiting and the smallest space', () => {
+    expect(callsSeen('up-and-down')).toEqual([
+      { floor: 3, direction: 'up', since: 2, waiting: 2, smallestSpace: 1 },
+      { floor: 3, direction: 'down', since: 4, waiting: 1, smallestSpace: 2 },
+      { floor: 5, direction: 'down', since: 8, waiting: 1, smallestSpace: 1 },
+    ]);
+  });
+
+  it('shows one down call per floor where the landing has a single button', () => {
+    expect(callsSeen('down-only')).toEqual([
+      { floor: 3, direction: 'down', since: 2, waiting: 3, smallestSpace: 1 },
+      { floor: 5, direction: 'down', since: 8, waiting: 1, smallestSpace: 1 },
+    ]);
+  });
+
+  it('shows both directions where one button stops a car either way', () => {
+    expect(callsSeen('single-any-direction')).toEqual([
+      { floor: 3, direction: 'up', since: 2, waiting: 3, smallestSpace: 1 },
+      { floor: 3, direction: 'down', since: 2, waiting: 3, smallestSpace: 1 },
+      { floor: 5, direction: 'up', since: 8, waiting: 1, smallestSpace: 1 },
+      { floor: 5, direction: 'down', since: 8, waiting: 1, smallestSpace: 1 },
+    ]);
+  });
+
+  it('shows each car’s activity and idle time to the others', () => {
+    const seen: Snapshot[] = [];
+    const twoCars = Building.of({
+      ...RESIDENTIAL_LOW,
+      cars: [RESIDENTIAL_CAR, RESIDENTIAL_CAR],
+      idlePolicy: 'return-to-entrance',
+    });
+    const first = streamOf([
+      passenger({ id: 1, arrivalTime: 0, origin: 0, destination: 5 }),
+      passenger({ id: 2, arrivalTime: 15, origin: 1, destination: 2 }),
+    ]);
+    const lead: Dispatcher['nextStop'] = (car, context) =>
+      car.index === 0 ? (car.carCalls[0] ?? context.hallCalls[0]?.floor ?? null) : null;
+    const run = (stream: PassengerStream, log: Snapshot[]) =>
+      runSimulation({
+        building: twoCars,
+        stream,
+        dispatcher: watcher(log, lead),
+        drainSeconds: 200,
+        trace: true,
+      });
+    const leaves = run(first, []).trace?.find((entry) => entry.kind === 'parks')?.time ?? 0;
+    const third = passenger({ id: 3, arrivalTime: leaves + 1, origin: 1, destination: 2 });
+    run(streamOf([...first.passengers, third]), seen);
+    const activities = new Set(
+      seen.flatMap((snapshot) => snapshot.cars.map((car) => car.activity)),
+    );
+    expect(activities).toEqual(new Set(['idle', 'doors', 'moving', 'parking']));
+    const moving = seen.flatMap((s) => s.cars).find((car) => car.activity === 'moving');
+    expect(moving?.target).toBe(5);
+    expect(moving?.idleSince).toBeNull();
+  });
+});
+
+describe('boundaries and failures of the engine', () => {
+  const one = (arrivalTime: number) =>
+    streamOf([passenger({ arrivalTime })], { durationSeconds: 10 });
+
+  it('works out the direction of somebody going nowhere as down', () => {
+    expect(directionOf(passenger({ origin: 3, destination: 3 }))).toBe('down');
+    expect(directionOf(passenger({ origin: 3, destination: 4 }))).toBe('up');
+  });
+
+  it('will not start in a building without floors', () => {
+    const hollow = Building.of({ ...RESIDENTIAL_LOW, floors: [] });
+    expect(() =>
+      runSimulation({ building: hollow, stream: streamOf([]), dispatcher: nearestFirst }),
+    ).toThrow('The building has no floors to start from.');
+  });
+
+  it('starts every car at the first floor of a building with no entrance', () => {
+    const noEntrance = Building.of({
+      ...RESIDENTIAL_LOW,
+      floors: RESIDENTIAL_LOW.floors.map((floor) => ({ ...floor, isEntrance: false })),
+    });
+    const result = runSimulation({
+      building: noEntrance,
+      stream: streamOf([passenger({ origin: 0, destination: 0 })]),
+      dispatcher: nearestFirst,
+      trace: true,
+    });
+    expect(result.trace?.[0]).toMatchObject({ kind: 'opens', floor: 0 });
+  });
+
+  it('handles an event that falls exactly on the horizon', () => {
+    const result = runSimulation({
+      building: residential,
+      stream: one(10),
+      dispatcher: nearestFirst,
+      drainSeconds: 0,
+    });
+    expect(result.journeys).toHaveLength(1);
+    expect(result.unfinished).toBe(1);
+  });
+
+  it('refuses a stream whose passengers arrive after the horizon', () => {
+    expect(() =>
+      runSimulation({
+        building: residential,
+        stream: one(20),
+        dispatcher: nearestFirst,
+        drainSeconds: 0,
+      }),
+    ).toThrow('Passenger 1 was never registered.');
+  });
+
+  it('returns a trace only when asked for one', () => {
+    const run = (trace: boolean) =>
+      runSimulation({ building: residential, stream: one(1), dispatcher: nearestFirst, trace });
+    expect(run(false)).not.toHaveProperty('trace');
+    expect(run(true).trace).toBeDefined();
+  });
+
+  it('says which dispatcher is stuck, on which car and floor', () => {
+    const pointless: Dispatcher = {
+      name: 'pointless',
+      nextStop: () => 2,
+      boardingDirection: () => 'up',
+    };
+    const stream = streamOf([passenger({ origin: 0, destination: 3 })]);
+    expect(() => runSimulation({ building: residential, stream, dispatcher: pointless })).toThrow(
+      'pointless keeps stopping car 1 at floor 2 with nobody getting in or out. That is a ' +
+        'dispatcher bug, not a slow lift.',
+    );
+  });
+});
+
+describe('parking', () => {
+  const lone = streamOf([passenger({ arrivalTime: 0, origin: 0, destination: 5 })]);
+  const parkedAt = (idlePolicy: IdlePolicy) =>
+    runSimulation({
+      building: residential,
+      stream: lone,
+      dispatcher: nearestFirst,
+      idlePolicy,
+      trace: true,
+    })
+      .trace?.filter((entry) => entry.kind === 'parked')
+      .map((entry) => entry.floor);
+
+  it.each([
+    ['stay-put', []],
+    ['return-to-entrance', [0]],
+    ['park-at-busiest', [1]],
+    ['park-at-middle', [4]],
+  ] as const)('%s parks the car at %j', (policy, floors) => {
+    expect(parkedAt(policy)).toEqual(floors);
+  });
+
+  it('answers somebody who calls while the car is on its way to park', () => {
+    const quiet = runSimulation({
+      building: residential,
+      stream: lone,
+      dispatcher: nearestFirst,
+      idlePolicy: 'return-to-entrance',
+      trace: true,
+    });
+    const leaves = quiet.trace?.find((entry) => entry.kind === 'parks')?.time ?? 0;
+    const caller = passenger({ id: 2, arrivalTime: leaves + 1, origin: 2, destination: 4 });
+    const busy = runSimulation({
+      building: residential,
+      stream: streamOf([...lone.passengers, caller]),
+      dispatcher: nearestFirst,
+      idlePolicy: 'return-to-entrance',
+    });
+    expect(busy.unfinished).toBe(0);
+  });
+
+  it('tells the dispatcher how long a car has been idle', () => {
+    const seen: { time: number; idleSince: number | null }[] = [];
+    const recorder: Dispatcher = {
+      ...nearestFirst,
+      nextStop(car, context) {
+        seen.push({ time: context.now, idleSince: car.idleSince });
+        return nearestFirst.nextStop(car, context);
+      },
+    };
+    const result = runSimulation({
+      building: residential,
+      stream: lone,
+      dispatcher: recorder,
+      idlePolicy: 'stay-put',
+      trace: true,
+    });
+    const closed = result.trace?.filter((entry) => entry.kind === 'closes').at(-1)?.time ?? 0;
+    const later = seen.at(-1);
+    expect(later?.time).toBe(closed + RESIDENTIAL_LOW.idleDelaySeconds);
+    expect(later?.idleSince).toBe(closed);
   });
 });
