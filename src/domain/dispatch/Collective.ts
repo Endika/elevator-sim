@@ -39,7 +39,9 @@ export const collective: Dispatcher = {
 
     const behind = [
       ...carCalls.filter((floor) => isAhead(floor, car.floor, opposite(heading))),
-      ...calls.map((call) => call.floor),
+      ...calls
+        .filter((call) => isAhead(call.floor, car.floor, opposite(heading)))
+        .map((call) => call.floor),
     ];
     return behind.length > 0 ? nearest(behind, opposite(heading)) : null;
   },
