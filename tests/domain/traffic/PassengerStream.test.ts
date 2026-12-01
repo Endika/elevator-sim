@@ -2,11 +2,13 @@ import { Building } from '@domain/building/Building';
 import { OFFICE_MID, RESIDENTIAL_LOW } from '@domain/config/presets';
 import {
   expectedArrivals,
+  OBSERVED_BEHAVIOUR,
   TEXTBOOK_BEHAVIOUR,
   type TrafficConfig,
 } from '@domain/config/TrafficConfig';
-import { generateStream } from '@domain/traffic/PassengerStream';
-import { describe, expect, it } from 'vitest';
+import { generateStream, stairsDecisionFor } from '@domain/traffic/PassengerStream';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { scriptedPrng } from '../../helpers/domainPrng';
 
 const residential = Building.of(RESIDENTIAL_LOW);
 const office = Building.of(OFFICE_MID);
@@ -205,5 +207,191 @@ describe('refusing to generate nonsense', () => {
     expect(() => generateStream(oneFloor, { ...UP_PEAK, pattern: 'down-peak' }, 1)).toThrow(
       /no journey to simulate/,
     );
+  });
+});
+
+describe('who walks, and how long they wait first', () => {
+  const walkers = { ...OBSERVED_BEHAVIOUR, stairsPatiencePerFloor: 20, stairsMaxFloors: 3 };
+  const decide = (able: boolean, from: number, to: number, overrides = {}) =>
+    stairsDecisionFor(able, from, to, { ...UP_PEAK, ...walkers, ...overrides });
+
+  it.each([
+    ['climbs three floors', 2, 5, 60],
+    ['climbs at the edge of their reach', 0, 3, 60],
+    ['will not climb four', 2, 6, null],
+    ['walks down four, which counts as two', 6, 2, 40],
+    ['walks down six, which counts as three', 6, 0, 60],
+    ['will not walk down eight', 8, 0, null],
+    ['goes nowhere', 4, 4, null],
+  ])('somebody able %s', (_what, from, to, patience) => {
+    expect(decide(true, from, to).patienceSeconds).toBe(patience);
+  });
+
+  it('never gives up when patience is switched off', () => {
+    expect(decide(true, 2, 4, { stairsPatiencePerFloor: 0 }).patienceSeconds).toBeNull();
+  });
+
+  it('keeps somebody who cannot manage the stairs in the lift, taking more room', () => {
+    expect(decide(false, 2, 4)).toEqual({
+      canUseStairs: false,
+      patienceSeconds: null,
+      spaceUnits: 2.5,
+    });
+    expect(decide(true, 2, 4)).toEqual({ canUseStairs: true, patienceSeconds: 40, spaceUnits: 1 });
+  });
+});
+
+describe('draws that land exactly on a threshold', () => {
+  afterEach(() => {
+    vi.doUnmock('@domain/random/Prng');
+    vi.resetModules();
+  });
+
+  const thresholds = {
+    ...TEXTBOOK_BEHAVIOUR,
+    opportunistShare: 0.5,
+    stairsAbleShare: 0.5,
+    doorBlockShare: 0.5,
+    doorBlockSeconds: 60,
+    encumberedSpace: 2.5,
+  };
+
+  async function generateWith(gap: number, traffic: TrafficConfig, groupGap = gap) {
+    vi.resetModules();
+    vi.doMock('@domain/random/Prng', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@domain/random/Prng')>()),
+      createPrng: () =>
+        scriptedPrng({ nextExponentialGap: (rate) => (rate >= 1 ? gap : groupGap) }),
+    }));
+    const { generateStream: generate } = await import('@domain/traffic/PassengerStream');
+    return generate(residential, traffic, 1);
+  }
+
+  const base: TrafficConfig = {
+    ...UP_PEAK,
+    durationSeconds: 400,
+    ...thresholds,
+  };
+
+  it('treats a draw equal to a share as not within it, for everybody', async () => {
+    const stream = await generateWith(100, { ...base, roundsPerHour: 0, roundStops: 0 });
+    expect(stream.passengers).toEqual([
+      ...[100, 200, 300].map((arrivalTime, index) => ({
+        id: index + 1,
+        arrivalTime,
+        origin: 0,
+        destination: 1,
+        boardsAnyDirection: false,
+        canUseStairs: false,
+        patienceSeconds: null,
+        spaceUnits: 2.5,
+        doorHoldSeconds: 0,
+      })),
+    ]);
+  });
+
+  it('starts nothing at the very end of the period', async () => {
+    const stream = await generateWith(400, { ...base, roundsPerHour: 3600, roundStops: 2 });
+    expect(stream.passengers).toEqual([]);
+  });
+
+  it('puts rounds among the residents in order of arrival, ties by id', async () => {
+    const stream = await generateWith(100, { ...base, roundsPerHour: 3600, roundStops: 2 });
+    expect(stream.passengers.map((p) => [p.id, p.arrivalTime, p.origin, p.destination])).toEqual([
+      [1, 100, 0, 1],
+      [4, 100, 0, 1],
+      [5, 190, 1, 0],
+      [2, 200, 0, 1],
+      [6, 200, 0, 1],
+      [7, 290, 1, 0],
+      [3, 300, 0, 1],
+      [8, 300, 0, 1],
+      [9, 390, 1, 0],
+    ]);
+    const leg = stream.passengers.find((p) => p.id === 5);
+    expect(leg).toEqual({
+      id: 5,
+      arrivalTime: 190,
+      origin: 1,
+      destination: 0,
+      boardsAnyDirection: false,
+      canUseStairs: false,
+      patienceSeconds: null,
+      spaceUnits: 2.5,
+      doorHoldSeconds: 0,
+    });
+  });
+});
+
+describe('rounds', () => {
+  const rounds: TrafficConfig = {
+    ...UP_PEAK,
+    durationSeconds: 3600,
+    roundsPerHour: 20,
+    roundStops: 3,
+    encumberedSpace: 2,
+  };
+  const quiet = { ...rounds, roundsPerHour: 0, roundStops: 0 };
+  const legsOf = (building: Building, traffic: TrafficConfig, seed: number) => {
+    const residents = generateStream(building, quiet, seed).passengers.length;
+    return generateStream(building, traffic, seed).passengers.filter((p) => p.id > residents);
+  };
+
+  it('is skipped when either figure is zero', () => {
+    for (const off of [{ roundsPerHour: 0 }, { roundStops: 0 }]) {
+      expect(legsOf(residential, { ...rounds, ...off }, 3)).toEqual([]);
+    }
+  });
+
+  it('goes in at an entrance, out through one, and never stops at one', () => {
+    const populatedEntrance = Building.of({
+      ...RESIDENTIAL_LOW,
+      floors: RESIDENTIAL_LOW.floors.map((floor) =>
+        floor.id === 0 ? { ...floor, population: 30 } : floor,
+      ),
+    });
+    const legs = legsOf(populatedEntrance, rounds, 3).sort((a, b) => a.id - b.id);
+    expect(legs.length).toBeGreaterThan(10);
+    for (const [index, leg] of legs.entries()) {
+      const next = legs[index + 1];
+      const continues = next !== undefined && next.arrivalTime === leg.arrivalTime + 90;
+      expect(leg.origin).not.toBe(leg.destination);
+      expect(leg.canUseStairs).toBe(false);
+      expect(leg.spaceUnits).toBe(2);
+      expect(leg.destination === 0).toBe(!continues);
+      if (next && continues) expect(next.origin).toBe(leg.destination);
+    }
+  });
+
+  it('collapses repeated stops into one visit', () => {
+    const oneUpstairs = Building.of({
+      ...RESIDENTIAL_LOW,
+      floors: RESIDENTIAL_LOW.floors.map((floor) =>
+        floor.id === 3 ? floor : { ...floor, population: 0 },
+      ),
+    });
+    const legs = legsOf(oneUpstairs, { ...rounds, roundStops: 5 }, 4).sort((a, b) => a.id - b.id);
+    expect(legs.length % 2).toBe(0);
+    for (let i = 0; i < legs.length; i += 2) {
+      expect([legs[i]?.destination, legs[i + 1]?.origin, legs[i + 1]?.destination]).toEqual([
+        3, 3, 0,
+      ]);
+    }
+  });
+
+  it('leaves the residents alone when there is nowhere upstairs to go', () => {
+    const twoDoors = Building.of({
+      ...RESIDENTIAL_LOW,
+      floors: RESIDENTIAL_LOW.floors.map((floor) =>
+        floor.id <= 1 ? { ...floor, isEntrance: true, population: 5 } : { ...floor, population: 0 },
+      ),
+    });
+    const withRounds = generateStream(twoDoors, { ...rounds, pattern: 'interfloor' }, 2);
+    const without = generateStream(
+      twoDoors,
+      { ...rounds, pattern: 'interfloor', ...{ roundsPerHour: 0, roundStops: 0 } },
+      2,
+    );
+    expect(withRounds.passengers).toEqual(without.passengers);
   });
 });

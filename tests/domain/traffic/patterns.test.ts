@@ -2,8 +2,15 @@ import { Building } from '@domain/building/Building';
 import { OFFICE_MID, RESIDENTIAL_LOW, TOWER } from '@domain/config/presets';
 import { TRAFFIC_PATTERNS } from '@domain/config/TrafficConfig';
 import { createPrng } from '@domain/random/Prng';
-import { drawTrip, drawTripKind, patternIsPossible } from '@domain/traffic/patterns';
+import {
+  drawDestination,
+  drawOrigin,
+  drawTrip,
+  drawTripKind,
+  patternIsPossible,
+} from '@domain/traffic/patterns';
 import { describe, expect, it } from 'vitest';
+import { scriptedPrng } from '../../helpers/domainPrng';
 
 const office = Building.of(OFFICE_MID);
 const tower = Building.of(TOWER);
@@ -104,6 +111,64 @@ describe('multiple entrances', () => {
   });
 });
 
+describe('trip kinds, exactly', () => {
+  it.each([
+    ['up-peak', 0.9, 'up'],
+    ['down-peak', 0.1, 'down'],
+    ['interfloor', 0.1, 'interfloor'],
+    ['lunch', 0.39, 'up'],
+    ['lunch', 0.4, 'down'],
+    ['lunch', 0.79, 'down'],
+    ['lunch', 0.8, 'interfloor'],
+    ['residential-sparse', 0.49, 'up'],
+    ['residential-sparse', 0.5, 'down'],
+    ['residential-sparse', 0.99, 'down'],
+  ] as const)('%s with a draw of %s is %s', (pattern, draw, kind) => {
+    expect(drawTripKind(pattern, scriptedPrng({ nextFloat: () => draw }))).toBe(kind);
+  });
+});
+
+describe('where trips start and end, exactly', () => {
+  const last = (_min: number, max: number) => max - 1;
+
+  it('starts an upward trip at an entrance, not at a busy floor', () => {
+    const prng = scriptedPrng({ nextInt: last, nextWeightedIndex: () => 5 });
+    expect(drawOrigin(tower, 'up', prng)).toBe(0);
+  });
+
+  it('starts any other trip at an occupied floor', () => {
+    expect(drawOrigin(tower, 'down', scriptedPrng({ nextWeightedIndex: () => 2 }))).toBe(3);
+  });
+
+  it('ends a downward trip at an entrance other than the one it started at', () => {
+    expect(drawDestination(tower, 'down', 0, scriptedPrng({ nextInt: last }))).toBe(-2);
+  });
+
+  it('ends other trips at an occupied floor other than the origin', () => {
+    expect(drawDestination(tower, 'up', 1, scriptedPrng({ nextWeightedIndex: () => 0 }))).toBe(2);
+  });
+
+  it('says so when there is nowhere to pick from', () => {
+    const hollow = Building.of({
+      ...RESIDENTIAL_LOW,
+      floors: RESIDENTIAL_LOW.floors.map((floor) => ({
+        ...floor,
+        isEntrance: false,
+        population: 0,
+      })),
+    });
+    const prng = scriptedPrng();
+    expect(() => drawOrigin(hollow, 'up', prng)).toThrow('No entrance available to pick.');
+    expect(() => drawOrigin(hollow, 'down', prng)).toThrow('No occupied floor available to pick.');
+  });
+
+  it('says so when the only entrance is the origin of a downward trip', () => {
+    expect(() => drawDestination(Building.of(RESIDENTIAL_LOW), 'down', 0, scriptedPrng())).toThrow(
+      'No entrance other than the origin available to pick.',
+    );
+  });
+});
+
 describe('patternIsPossible', () => {
   it('accepts every pattern in a normal building', () => {
     for (const pattern of TRAFFIC_PATTERNS) {
@@ -132,5 +197,64 @@ describe('patternIsPossible', () => {
       ),
     });
     expect(patternIsPossible(single, 'up-peak')).toEqual([]);
+  });
+
+  const only = (...populated: number[]) =>
+    Building.of({
+      ...RESIDENTIAL_LOW,
+      floors: RESIDENTIAL_LOW.floors.map((floor) =>
+        populated.includes(floor.id) ? { ...floor, population: 5 } : { ...floor, population: 0 },
+      ),
+    });
+
+  it('names a building with no way in', () => {
+    const doorless = Building.of({
+      ...RESIDENTIAL_LOW,
+      floors: RESIDENTIAL_LOW.floors.map((floor) => ({ ...floor, isEntrance: false })),
+    });
+    expect(patternIsPossible(doorless, 'up-peak')).toEqual([
+      'The building has no entrance floor, so nobody can arrive.',
+    ]);
+  });
+
+  it('names a building with nobody in it, and stops there', () => {
+    expect(patternIsPossible(only(), 'interfloor')).toEqual([
+      'No floor has any population, so there are no journeys to make.',
+    ]);
+  });
+
+  it.each([
+    ['up-peak', 1, 0],
+    ['down-peak', 1, 0],
+    ['interfloor', 1, 1],
+    ['lunch', 1, 1],
+    ['residential-sparse', 1, 1],
+    ['interfloor', 2, 0],
+  ] as const)(
+    'with %s and %s occupied floors there are %s problems',
+    (pattern, floors, problems) => {
+      const building = floors === 1 ? only(1) : only(1, 2);
+      expect(patternIsPossible(building, pattern)).toHaveLength(problems);
+    },
+  );
+
+  it('refuses a building whose only populated floor is its only entrance', () => {
+    expect(patternIsPossible(only(0), 'up-peak')).toEqual([
+      'The only populated floor is the only entrance, so there is no journey to simulate.',
+    ]);
+  });
+
+  it('allows several entrances to be the only populated floors', () => {
+    const twoDoors = Building.of({
+      ...RESIDENTIAL_LOW,
+      floors: RESIDENTIAL_LOW.floors.map((floor) =>
+        floor.id <= 1 ? { ...floor, isEntrance: true, population: 5 } : { ...floor, population: 0 },
+      ),
+    });
+    expect(patternIsPossible(twoDoors, 'interfloor')).toEqual([]);
+  });
+
+  it('allows an entrance with people on it as long as there is somewhere to go', () => {
+    expect(patternIsPossible(only(0, 1), 'up-peak')).toEqual([]);
   });
 });

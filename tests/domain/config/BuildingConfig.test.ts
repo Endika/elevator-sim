@@ -1,5 +1,6 @@
 import {
   type BuildingConfig,
+  type CarSpec,
   parseBuilding,
   validateBuilding,
 } from '@domain/config/BuildingConfig';
@@ -116,5 +117,124 @@ describe('parseBuilding', () => {
 
   it('throws listing what is wrong', () => {
     expect(() => parseBuilding(building({ cars: [] }))).toThrow(/has no lift cars/);
+  });
+});
+
+describe('floor ordering and labels', () => {
+  const floor = (id: number, label: string, heightAboveGround: number) => ({
+    id,
+    label,
+    heightAboveGround,
+    population: 5,
+    isEntrance: id === 0,
+  });
+
+  it('accepts exactly two floors', () => {
+    const floors = [floor(0, 'G', 0), floor(1, '1', 3)];
+    expect(validateBuilding(building({ floors }))).toEqual([]);
+  });
+
+  it('rejects a repeated id on its own', () => {
+    const floors = [floor(0, 'G', 0), floor(0, 'A', 3)];
+    expect(validateBuilding(building({ floors }))).toEqual([
+      'Floors must be listed bottom to top: "A" (id 0) comes after "G" (id 0).',
+    ]);
+  });
+
+  it('rejects a floor level with the one below on its own', () => {
+    const floors = [floor(0, 'G', 0), floor(1, '1', 0)];
+    expect(validateBuilding(building({ floors }))).toEqual([
+      'Floor "1" is at 0 m, not above "G" at 0 m.',
+    ]);
+  });
+
+  it('rejects a floor lower than the one below', () => {
+    const floors = [floor(0, 'G', 0), floor(1, '1', -1)];
+    expect(validateBuilding(building({ floors }))).toEqual([
+      'Floor "1" is at -1 m, not above "G" at 0 m.',
+    ]);
+  });
+
+  it('rejects two floors with the same label', () => {
+    const floors = [floor(0, 'G', 0), floor(1, 'X', 3), floor(2, 'X', 6)];
+    expect(validateBuilding(building({ floors }))).toEqual(['Two floors are both labelled "X".']);
+  });
+
+  it('accepts a floor with no population', () => {
+    const floors = [floor(0, 'G', 0), floor(1, '1', 3), { ...floor(2, '2', 6), population: 0 }];
+    expect(validateBuilding(building({ floors }))).toEqual([]);
+  });
+});
+
+describe('car limits', () => {
+  const car = (overrides: Partial<CarSpec>) =>
+    building({ cars: [{ ...RESIDENTIAL_CAR, ...overrides }] });
+
+  it('accepts a car of one place', () => {
+    expect(validateBuilding(car({ capacity: 1 }))).toEqual([]);
+  });
+
+  it('rejects a car of a fraction of a person', () => {
+    expect(validateBuilding(car({ capacity: 1.5 }))).toEqual([
+      'Car 1 has a capacity of 1.5; it must hold at least 1 person.',
+    ]);
+  });
+
+  it.each([
+    ['rated speed', 'ratedSpeed'],
+    ['acceleration', 'acceleration'],
+    ['jerk', 'jerk'],
+    ['passenger transfer time', 'passengerTransferTime'],
+  ] as const)('needs a %s above zero', (name, key) => {
+    for (const value of [0, -2, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(validateBuilding(car({ [key]: value }))).toEqual([
+        `Car 1 has a ${name} of ${value}; it must be greater than zero.`,
+      ]);
+    }
+  });
+
+  it.each([
+    ['door opening time', 'doorOpenTime'],
+    ['door closing time', 'doorCloseTime'],
+    ['door dwell time', 'doorDwellTime'],
+    ['start delay', 'startDelay'],
+    ['levelling delay', 'levellingDelay'],
+    ['advance door opening time', 'advanceDoorOpenTime'],
+  ] as const)('allows a %s of zero but not below', (name, key) => {
+    expect(validateBuilding(car({ advanceDoorOpenTime: 0, [key]: 0 }))).toEqual([]);
+    for (const value of [-1, Number.POSITIVE_INFINITY]) {
+      expect(validateBuilding(car({ [key]: value }))).toContain(
+        `Car 1 has a ${name} of ${value}; it cannot be negative.`,
+      );
+    }
+  });
+
+  it('lets the head start equal the opening', () => {
+    expect(validateBuilding(car({ doorOpenTime: 2, advanceDoorOpenTime: 2 }))).toEqual([]);
+  });
+
+  it('numbers each car in its messages', () => {
+    const cars = [RESIDENTIAL_CAR, { ...RESIDENTIAL_CAR, capacity: 0 }];
+    expect(validateBuilding(building({ cars }))).toEqual([
+      'Car 2 has a capacity of 0; it must hold at least 1 person.',
+    ]);
+  });
+});
+
+describe('idle and landing settings', () => {
+  it('allows no idle delay but not a negative or infinite one', () => {
+    expect(validateBuilding(building({ idleDelaySeconds: 0 }))).toEqual([]);
+    for (const idleDelaySeconds of [-1, Number.POSITIVE_INFINITY]) {
+      expect(validateBuilding(building({ idleDelaySeconds }))).toEqual([
+        `The idle delay is ${idleDelaySeconds} s; it cannot be negative.`,
+      ]);
+    }
+  });
+
+  it('rejects an unknown landing arrangement', () => {
+    expect(validateBuilding(building({ landingButtons: 'lasers' as never }))).toEqual([
+      '"lasers" is not a landing arrangement. Pick one of: up-and-down, down-only, ' +
+        'single-any-direction.',
+    ]);
   });
 });

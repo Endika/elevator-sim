@@ -30,6 +30,21 @@ describe('queries', () => {
     expect(residential.busiest?.label).toBe('1');
   });
 
+  it('breaks a tie between basement floors from the bottom', () => {
+    const populated = TOWER.floors.map((floor) => ({ ...floor, population: 5 }));
+    expect(Building.of({ ...TOWER, floors: populated }).busiest?.label).toBe('B2');
+  });
+
+  it('picks the floor halfway up the list', () => {
+    expect(residential.middle?.label).toBe('4');
+    expect(tower.middle?.label).toBe('12');
+  });
+
+  it('reports whether lobbies take destinations', () => {
+    expect(residential.destinationEntry).toBe(false);
+    expect(tower.destinationEntry).toBe(true);
+  });
+
   it('measures the gap between floors in metres, either direction', () => {
     expect(residential.gap(0, 3)).toBeCloseTo(8.4, 6);
     expect(residential.gap(3, 0)).toBeCloseTo(8.4, 6);
