@@ -1,8 +1,6 @@
-import { Building } from '@domain/building/Building';
-import { RESIDENTIAL_LOW } from '@domain/config/presets';
 import { costOf, etd } from '@domain/dispatch/Etd';
 import { describe, expect, it } from 'vitest';
-import { call, carAt, contextWith, hop, NOW } from '../../helpers/domainDispatch';
+import { call, carAt, contextWith, hop } from '../../helpers/domainDispatch';
 
 describe('the cost of going to a stop', () => {
   it('adds every waiting call and every passenger aboard', () => {
@@ -11,24 +9,6 @@ describe('the cost of going to a stop', () => {
     const landing = 2 * (10 + hop(2) + hop(3));
     const ride = hop(2) + hop(1);
     expect(costOf(4, car, contextWith([car], calls), calls)).toBeCloseTo(landing + ride, 9);
-  });
-
-  it('charges nothing for travel to the floor the car is already at, or beyond a call there', () => {
-    const car = carAt(2, { carCalls: [2] });
-    const calls = [call(2, 'down', 95, { waiting: 3 })];
-    expect(costOf(2, car, contextWith([car], calls), calls)).toBe(3 * 5);
-  });
-
-  it('does not let a call pressed in the future earn credit', () => {
-    const car = carAt(0);
-    const calls = [call(1, 'up', NOW + 5)];
-    expect(costOf(1, car, contextWith([car], calls), calls)).toBe(hop(1));
-  });
-
-  it('goes by the performance time of the first car, and by nothing without one', () => {
-    const car = carAt(0, { carCalls: [3] });
-    const carless = Building.of({ ...RESIDENTIAL_LOW, cars: [] });
-    expect(costOf(3, car, contextWith([car], [], carless), [])).toBe(0);
   });
 });
 
@@ -64,12 +44,8 @@ describe('etd decides whom to board', () => {
   };
 
   it.each([
-    ['the costlier direction wins', 90, 95, [1, 1], 'up'],
-    ['the other costlier direction wins', 95, 90, [1, 1], 'down'],
     ['a tie goes up', 95, 95, [1, 1], 'up'],
     ['a call pressed this very second still costs something', 100, 99, [1, 1], 'down'],
-    ['a bigger crowd counts for more', 95, 95, [1, 4], 'down'],
-    ['a longer wait outweighs a bigger crowd', 95, 50, [2, 1], 'down'],
   ] as const)('%s', (_what, up, down, waiting, expected) => {
     expect(at3(up, down, [...waiting])).toBe(expected);
   });

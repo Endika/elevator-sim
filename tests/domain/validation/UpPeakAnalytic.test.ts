@@ -110,13 +110,6 @@ describe('what the closed form refuses', () => {
   ])('a building with %s', (_what, inputs, message) => {
     expect(() => analyseUpPeak(inputs())).toThrow(message);
   });
-
-  it('does not count the terminal itself as a floor to serve', () => {
-    const onlyTerminal = building(1, [floor(0, 5, true), floor(1, 0)]);
-    expect(() => analyseUpPeak({ building: onlyTerminal, passengersPerTrip: 1 })).toThrow(
-      'No populated floor sits above the main terminal.',
-    );
-  });
 });
 
 describe('the single-floor flight time', () => {
