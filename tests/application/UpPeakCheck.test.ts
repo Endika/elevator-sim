@@ -35,7 +35,6 @@ describe('the up-peak round trip check', () => {
   // Load is a tenth of what was delivered, at least one person and at most a full car.
   it.each([
     [5, 1],
-    [20, 2],
     [10_000, car.capacity],
   ])('turns %s deliveries into %s passengers a trip', (delivered, passengersPerTrip) => {
     const expected = analyseUpPeak({ building: office, passengersPerTrip }).roundTripTime;

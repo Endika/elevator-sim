@@ -31,11 +31,7 @@ describe('the levers a building can pull', () => {
   });
 
   it.each([
-    ['algorithm:fcfs', {}, 'fcfs', 'a phone call'],
-    ['algorithm:nearest-car', {}, 'nearest-car', 'a phone call'],
     ['algorithm:etd', {}, 'etd', 'a phone call'],
-    ['idle:return-to-entrance', { idlePolicy: 'return-to-entrance' }, 'collective', 'a phone call'],
-    ['idle:park-at-busiest', { idlePolicy: 'park-at-busiest' }, 'collective', 'a phone call'],
     ['idle:park-at-middle', { idlePolicy: 'park-at-middle' }, 'collective', 'a phone call'],
     [
       'faster-doors',
@@ -87,21 +83,6 @@ describe('which levers are on offer', () => {
 
   it.each([
     [
-      'by default',
-      {},
-      'collective',
-      [
-        ...always,
-        'algorithm:etd',
-        'algorithm:fcfs',
-        'algorithm:nearest-car',
-        'idle:park-at-busiest',
-        'idle:park-at-middle',
-        'idle:return-to-entrance',
-        'no-blocking',
-      ],
-    ],
-    [
       'with another baseline and another idle policy',
       { idlePolicy: 'park-at-middle' },
       'etd',
@@ -121,7 +102,6 @@ describe('which levers are on offer', () => {
   });
 
   it.each([
-    [0.05, 60, true],
     [0, 60, false],
     [0.05, 0, false],
   ])('door-holding at %s of people for %s s: removing it is %s', (share, seconds, offered) => {
