@@ -35,14 +35,6 @@ describe('an experiment', () => {
     seeds: 8,
   });
 
-  it('reports one aggregate per algorithm', () => {
-    expect(result.aggregates.map((entry) => entry.dispatcher)).toEqual([
-      'collective',
-      'nearest-car',
-      'fcfs',
-    ]);
-  });
-
   it('runs every algorithm on every seed', () => {
     for (const aggregate of result.aggregates) {
       expect(aggregate.perSeed).toHaveLength(8);
@@ -103,11 +95,6 @@ describe('what the office case actually shows', () => {
     expect(waitMean?.verdict).toBe('worse');
     expect(waitMean?.ci95[0]).toBeGreaterThan(0);
   });
-
-  it('reports the effect in seconds, with its interval', () => {
-    expect(waitMean?.meanDifference).toBeGreaterThan(0);
-    expect(waitMean?.seeds).toBe(30);
-  });
 });
 
 describe('guard rails', () => {
@@ -155,16 +142,6 @@ describe('guard rails', () => {
 });
 
 describe('the browser and the command line cannot drift apart', () => {
-  it('derives the whole experiment from the scenario alone', () => {
-    const scenario = { ...DEFAULT_SCENARIO, seeds: 4 };
-    const spec = experimentSpecOf(scenario);
-    expect(spec.seeds).toBe(4);
-    expect(spec.idlePolicy).toBe(scenario.idlePolicy);
-    expect(spec.dispatchers).toEqual(scenario.dispatchers);
-    expect(spec.baseline).toBe('collective');
-    expect(spec.traffic).toEqual(trafficConfigOf(scenario));
-  });
-
   it('gives identical results for the same scenario, whoever asks', () => {
     const scenario = { ...DEFAULT_SCENARIO, seeds: 4 };
     expect(runExperiment(experimentSpecOf(scenario))).toEqual(

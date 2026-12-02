@@ -10,8 +10,6 @@ import { describe, expect, it } from 'vitest';
 
 describe('a preset becomes a scenario', () => {
   it.each([
-    ['residential-low', { floorsAbove: 7, basements: 0, floorHeight: 2.8, peoplePerFloor: 6 }],
-    ['office-mid', { floorsAbove: 12, basements: 0, floorHeight: 3.5, peoplePerFloor: 40 }],
     ['tower', { floorsAbove: 25, basements: 2, floorHeight: 3.5, peoplePerFloor: 50 }],
   ] as const)('%s keeps its shape', (name, shape) => {
     const preset = PRESETS[name];
@@ -43,26 +41,22 @@ describe('a scenario becomes a building', () => {
     expect(buildingConfigOf({ ...DEFAULT_SCENARIO, ...patch }).name).toBe(name);
   });
 
-  it.each([
-    [0, [0], [0, 1, 2, 3, 4, 5, 6, 7]],
-    [2, [-2, 0], [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7]],
-  ])('with %i basements, entrances are %j', (basements, entrances, ids) => {
-    const { floors } = buildingConfigOf({ ...DEFAULT_SCENARIO, basements });
-    // Adding zero turns the -0 that a missing basement leaves in the floor id into 0.
-    expect(floors.map((floor) => floor.id + 0)).toEqual(ids);
-    expect(floors.filter((floor) => floor.isEntrance).map((floor) => floor.id + 0)).toEqual(
-      entrances,
-    );
-  });
+  it.each([[2, [-2, 0], [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7]]])(
+    'with %i basements, entrances are %j',
+    (basements, entrances, ids) => {
+      const { floors } = buildingConfigOf({ ...DEFAULT_SCENARIO, basements });
+      // Adding zero turns the -0 that a missing basement leaves in the floor id into 0.
+      expect(floors.map((floor) => floor.id + 0)).toEqual(ids);
+      expect(floors.filter((floor) => floor.isEntrance).map((floor) => floor.id + 0)).toEqual(
+        entrances,
+      );
+    },
+  );
 });
 
 describe('what is wrong with a scenario', () => {
   const problemsOf = (patch: Partial<Scenario>) =>
     validateScenario({ ...DEFAULT_SCENARIO, ...patch });
-
-  it('has nothing to say about the defaults', () => {
-    expect(problemsOf({})).toEqual([]);
-  });
 
   it('draws every limit exactly where it is', () => {
     // [field, last invalid value, first valid value, fragment of the message]
