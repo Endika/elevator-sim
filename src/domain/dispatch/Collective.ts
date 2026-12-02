@@ -39,6 +39,7 @@ export const collective: Dispatcher = {
 
     const behind = [
       ...carCalls.filter((floor) => isAhead(floor, car.floor, opposite(heading))),
+      // Stryker disable next-line MethodExpression: every call ahead or on this floor has already returned above, so only calls behind are left
       ...calls
         .filter((call) => isAhead(call.floor, car.floor, opposite(heading)))
         .map((call) => call.floor),
