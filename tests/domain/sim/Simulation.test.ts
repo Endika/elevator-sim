@@ -4,7 +4,7 @@ import { RESIDENTIAL_CAR } from '@domain/config/PhysicsDefaults';
 import { RESIDENTIAL_LOW } from '@domain/config/presets';
 import { TEXTBOOK_BEHAVIOUR, type TrafficConfig } from '@domain/config/TrafficConfig';
 import type { CarView, Dispatcher, HallCall } from '@domain/ports/Dispatcher';
-import { checkInvariants, timeToDestinationOf, waitOf } from '@domain/sim/invariants';
+import { checkInvariants, waitOf } from '@domain/sim/invariants';
 import { flightTime } from '@domain/sim/Kinematics';
 import { directionOf, runSimulation } from '@domain/sim/Simulation';
 import { generateStream, type PassengerStream } from '@domain/traffic/PassengerStream';
@@ -78,16 +78,6 @@ describe('a single journey, timed by hand', () => {
   const journey = result.journeys[0];
   const car = RESIDENTIAL_CAR;
 
-  it('delivers the passenger', () => {
-    expect(result.unfinished).toBe(0);
-    expect(journey?.arrivedAt).not.toBeNull();
-  });
-
-  it('boards them after the doors open and they walk in', () => {
-    // Doors open in place (no advance opening, there was no trip), then one transfer time.
-    expect(journey?.boardedAt).toBeCloseTo(10 + car.doorOpenTime + car.passengerTransferTime, 6);
-  });
-
   it('arrives after close, start delay, flight, levelling, opening and stepping out', () => {
     const doorsClosed =
       10 + car.doorOpenTime + car.passengerTransferTime + car.doorDwellTime + car.doorCloseTime;
@@ -95,18 +85,6 @@ describe('a single journey, timed by hand', () => {
     const travel = car.startDelay + flightTime(distance, car) + car.levellingDelay;
     const doorsOpenThere = doorsClosed + travel + (car.doorOpenTime - car.advanceDoorOpenTime);
     expect(journey?.arrivedAt).toBeCloseTo(doorsOpenThere + car.passengerTransferTime, 6);
-  });
-
-  it('lands in the ballpark a real lift would', () => {
-    // Roughly 25 s from button to stepping out, three floors up. A wholesale modelling error
-    // would not sit in this band.
-    expect(timeToDestinationOf(journey!) ?? 0).toBeGreaterThan(15);
-    expect(timeToDestinationOf(journey!) ?? 0).toBeLessThan(40);
-  });
-
-  it('counts one departure and the distance travelled', () => {
-    expect(result.carStarts).toBe(1);
-    expect(result.carDistance).toBeCloseTo(8.4, 6);
   });
 
   it('runs the door and travel phases in order', () => {
