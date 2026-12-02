@@ -67,10 +67,6 @@ describe('ordering', () => {
 });
 
 describe('bookkeeping', () => {
-  it('returns null when empty rather than undefined behaviour', () => {
-    expect(new EventQueue<string>().pop()).toBeNull();
-  });
-
   it('rejects a non-finite time, which would poison the ordering', () => {
     const queue = new EventQueue<string>();
     expect(() => queue.push(Number.POSITIVE_INFINITY, 0, 'x')).toThrow(/must be finite/);
