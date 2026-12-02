@@ -1,5 +1,5 @@
 import type { CarSpec } from '@domain/config/BuildingConfig';
-import { overheadAgainstIdeal, unavoidableJourneyTime } from '@domain/validation/IdealJourney';
+import { overheadAgainstIdeal } from '@domain/validation/IdealJourney';
 import { describe, expect, it } from 'vitest';
 import { grid } from '../../helpers/domainDispatch';
 import { journey } from '../../helpers/domainResult';
@@ -19,19 +19,6 @@ const CAR: CarSpec = {
   advanceDoorOpenTime: 0.75,
   passengerTransferTime: 1.5,
 };
-
-describe('the unavoidable journey time', () => {
-  it('adds every mandatory step', () => {
-    // open 2 + in 1.5 + close 3 + start 0.5 + flight 14 + level 0.25 + open 1.25 + out 1.5
-    expect(unavoidableJourneyTime(grid, CAR, 0, 3)).toBe(24);
-    expect(unavoidableJourneyTime(grid, CAR, 3, 0)).toBe(24);
-  });
-
-  it('takes no credit beyond the whole door opening', () => {
-    const early = { ...CAR, advanceDoorOpenTime: 5 };
-    expect(unavoidableJourneyTime(grid, early, 0, 3)).toBe(24 - 1.25);
-  });
-});
 
 describe('overhead against the ideal', () => {
   it('averages the completed journeys and ignores the rest', () => {

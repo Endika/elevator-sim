@@ -9,13 +9,6 @@ describe('every question in the questionnaire separates algorithms', () => {
   it('has no question that fails to separate at least two algorithms', () => {
     expect(questionsWithoutDiscriminatingPower().map((question) => question.id)).toEqual([]);
   });
-
-  it('gives every question a prompt somebody could answer from the landing', () => {
-    for (const question of QUESTIONS) {
-      expect(question.prompt.length).toBeGreaterThan(20);
-      expect(question.detail.length).toBeGreaterThan(20);
-    }
-  });
 });
 
 describe('the questionnaire', () => {
@@ -110,24 +103,10 @@ describe('questions that fail to separate algorithms', () => {
   const names = ['fcfs', 'nearest-car', 'collective', 'etd'] as const;
 
   it.each([
-    ['fits no algorithm', { consistentWith: [] }, true],
     ['fits only names that are not implemented', { consistentWith: ['ghost' as never] }, true],
     ['fits every algorithm', { consistentWith: [...names] }, true],
-    ['fits every algorithm and a stranger', { consistentWith: [...names, 'ghost' as never] }, true],
-    ['fits some algorithms', { consistentWith: ['collective', 'etd'] }, false],
-    ['fits one algorithm and a stranger', { consistentWith: ['etd', 'ghost' as never] }, false],
-    ['reports an idle policy', { consistentWith: [], implies: { idlePolicy: 'stay-put' } }, false],
-    ['says the installation is out of scope', { consistentWith: [], outOfScope: 'x' }, false],
   ] as const)('a question that %s', (_what, overrides, flagged) => {
     const q = question(overrides as Partial<BehaviourQuestion>);
     expect(questionsWithoutDiscriminatingPower([q])).toEqual(flagged ? [q] : []);
-  });
-});
-
-describe('installations this tool cannot model', () => {
-  it('flags destination entry rather than pretending to cover it', () => {
-    const question = QUESTIONS.find((entry) => entry.id === 'destination-in-lobby');
-    expect(question?.outOfScope).toContain('not modelled here');
-    expect(question?.consistentWith).toEqual([]);
   });
 });

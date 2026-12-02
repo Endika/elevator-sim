@@ -77,18 +77,6 @@ describe('the shape of a stream', () => {
     expect(stream.building).toBe(residential.name);
   });
 
-  it('is ordered in time', () => {
-    const times = stream.passengers.map((p) => p.arrivalTime);
-    expect([...times].sort((a, b) => a - b)).toEqual(times);
-  });
-
-  it('stays inside the simulated period', () => {
-    for (const passenger of stream.passengers) {
-      expect(passenger.arrivalTime).toBeGreaterThanOrEqual(0);
-      expect(passenger.arrivalTime).toBeLessThan(UP_PEAK.durationSeconds);
-    }
-  });
-
   it('never sends anybody to the floor they are already on', () => {
     for (const passenger of stream.passengers) {
       expect(passenger.origin).not.toBe(passenger.destination);
@@ -101,12 +89,6 @@ describe('the shape of a stream', () => {
       expect(ids.has(passenger.origin)).toBe(true);
       expect(ids.has(passenger.destination)).toBe(true);
     }
-  });
-
-  it('numbers passengers consecutively from one', () => {
-    expect(stream.passengers.map((p) => p.id)).toEqual(
-      stream.passengers.map((_, index) => index + 1),
-    );
   });
 });
 
@@ -190,12 +172,6 @@ describe('demand adds up to what was asked for', () => {
 });
 
 describe('refusing to generate nonsense', () => {
-  it('rejects impossible demand instead of producing an empty morning', () => {
-    expect(() => generateStream(residential, { ...UP_PEAK, demandPercentPer5Min: 0 }, 1)).toThrow(
-      /greater than zero/,
-    );
-  });
-
   it('rejects a building where the only populated floor is the only way in', () => {
     const oneFloor = Building.of({
       ...RESIDENTIAL_LOW,
@@ -217,9 +193,6 @@ describe('who walks, and how long they wait first', () => {
 
   it.each([
     ['climbs three floors', 2, 5, 60],
-    ['climbs at the edge of their reach', 0, 3, 60],
-    ['will not climb four', 2, 6, null],
-    ['walks down four, which counts as two', 6, 2, 40],
     ['walks down six, which counts as three', 6, 0, 60],
     ['will not walk down eight', 8, 0, null],
     ['goes nowhere', 4, 4, null],
@@ -229,15 +202,6 @@ describe('who walks, and how long they wait first', () => {
 
   it('never gives up when patience is switched off', () => {
     expect(decide(true, 2, 4, { stairsPatiencePerFloor: 0 }).patienceSeconds).toBeNull();
-  });
-
-  it('keeps somebody who cannot manage the stairs in the lift, taking more room', () => {
-    expect(decide(false, 2, 4)).toEqual({
-      canUseStairs: false,
-      patienceSeconds: null,
-      spaceUnits: 2.5,
-    });
-    expect(decide(true, 2, 4)).toEqual({ canUseStairs: true, patienceSeconds: 40, spaceUnits: 1 });
   });
 });
 

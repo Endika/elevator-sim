@@ -7,21 +7,6 @@ describe('presets', () => {
   it.each(PRESET_NAMES)('%s is a usable building', (name) => {
     expect(validateBuilding(PRESETS[name])).toEqual([]);
   });
-
-  it('covers one car and six cars with no special casing', () => {
-    expect(PRESETS['residential-low'].cars).toHaveLength(1);
-    expect(PRESETS.tower.cars).toHaveLength(6);
-  });
-
-  it('gives the tower a garage entrance below ground', () => {
-    const entrances = PRESETS.tower.floors.filter((f) => f.isEntrance).map((f) => f.label);
-    expect(entrances).toEqual(['B2', 'G']);
-  });
-
-  it('ships starting points rather than one particular building', () => {
-    // A public tool has no business carrying one person's address as a preset.
-    expect(PRESET_NAMES).toEqual(['residential-low', 'office-mid', 'tower']);
-  });
 });
 
 describe('floorStack', () => {

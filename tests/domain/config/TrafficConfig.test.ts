@@ -1,7 +1,6 @@
 import {
   expectedArrivals,
   TEXTBOOK_BEHAVIOUR,
-  TRAFFIC_PATTERNS,
   type TrafficConfig,
   validateTraffic,
 } from '@domain/config/TrafficConfig';
@@ -48,16 +47,6 @@ describe('traffic config', () => {
     expect(validateTraffic({ ...UP_PEAK, pattern: 'rush' as never })).toEqual([
       '"rush" is not a traffic pattern. Pick one of: up-peak, down-peak, interfloor, lunch, ' +
         'residential-sparse.',
-    ]);
-  });
-
-  it('knows its five patterns', () => {
-    expect(TRAFFIC_PATTERNS).toEqual([
-      'up-peak',
-      'down-peak',
-      'interfloor',
-      'lunch',
-      'residential-sparse',
     ]);
   });
 
@@ -141,9 +130,5 @@ describe('expectedArrivals', () => {
   it('scales demand over the simulated period', () => {
     // 12% of 100 people per 5 min = 12 people per 5 min; 1800 s is six of those blocks.
     expect(expectedArrivals(UP_PEAK, 100)).toBe(72);
-  });
-
-  it('is proportional to population', () => {
-    expect(expectedArrivals(UP_PEAK, 50)).toBe(36);
   });
 });

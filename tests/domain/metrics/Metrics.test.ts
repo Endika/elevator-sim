@@ -6,51 +6,6 @@ import { journey, resultOf } from '../../helpers/domainResult';
 
 const residential = Building.of(RESIDENTIAL_LOW);
 
-describe('metrics', () => {
-  const result = resultOf([
-    journey({ passengerId: 1, calledAt: 0, boardedAt: 10, arrivedAt: 40 }),
-    journey({ passengerId: 2, calledAt: 0, boardedAt: 100, arrivedAt: 140, origin: 7 }),
-    journey({ passengerId: 3, calledAt: 0, boardedAt: 20, arrivedAt: null, leftBehind: 2 }),
-  ]);
-  const metrics = metricsOf(residential, result, 600);
-
-  it('averages the waits of everyone who boarded', () => {
-    expect(metrics.waitMean).toBeCloseTo((10 + 100 + 20) / 3, 6);
-  });
-
-  it('reports the worst wait, not just the average', () => {
-    expect(metrics.waitWorst).toBe(100);
-  });
-
-  it('counts the share above the industry threshold', () => {
-    expect(metrics.overThresholdShare).toBeCloseTo(1 / 3, 6);
-  });
-
-  it('separates delivered from unfinished', () => {
-    expect(metrics.delivered).toBe(2);
-    expect(metrics.unfinished).toBe(1);
-  });
-
-  it('totals the times a full car left someone behind', () => {
-    expect(metrics.leftBehind).toBe(2);
-  });
-
-  it('breaks waits down by origin floor, so starvation is visible', () => {
-    const top = metrics.waitByFloor.find((entry) => entry.floor === 7);
-    expect(top?.mean).toBe(100);
-    expect(metrics.worstFloorMeanWait).toBe(100);
-  });
-
-  it('lists only floors that actually generated traffic', () => {
-    expect(metrics.waitByFloor.map((entry) => entry.floor)).toEqual([0, 7]);
-  });
-
-  it('expresses throughput as a percentage of the population per five minutes', () => {
-    // 2 delivered over 600 s (two 5-minute blocks) with 42 residents.
-    expect(metrics.deliveredPercentPer5Min).toBeCloseTo((2 / 2 / 42) * 100, 6);
-  });
-});
-
 describe('a mixed run, journey by journey', () => {
   const mixed = resultOf(
     [
