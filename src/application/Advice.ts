@@ -9,7 +9,7 @@ import { buildingOf, type Scenario, trafficConfigOf } from './Scenario';
  */
 export type Effort = 'free' | 'a phone call' | 'building work';
 
-export interface Lever {
+interface Lever {
   readonly id: string;
   readonly label: string;
   readonly detail: string;

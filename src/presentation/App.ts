@@ -1,5 +1,5 @@
 import type { ExperimentResult } from '../application/Experiment';
-import { DEFAULT_SCENARIO, type Scenario, validateScenario } from '../application/Scenario';
+import { type Scenario, validateScenario } from '../application/Scenario';
 import { DISPATCHER_NAMES, type DispatcherName } from '../domain/dispatch/registry';
 import { decodeScenario, encodeScenario } from '../infrastructure/url/ScenarioCodec';
 import type { SweepClient } from '../infrastructure/worker/SweepClient';
@@ -176,5 +176,3 @@ function mark(): SVGElement {
     svg('path', { d: 'M16 5.5 L21.5 12 H10.5 Z', fill: '#f59e0b' }),
   ]);
 }
-
-export { DEFAULT_SCENARIO };

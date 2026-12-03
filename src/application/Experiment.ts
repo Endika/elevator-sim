@@ -34,7 +34,7 @@ export interface Aggregate {
  * still made, so the arrival times, destinations, prams and patience are identical passenger for
  * passenger. The difference is attributable to the blocking and to nothing else.
  */
-export interface BlockedDoorsCost {
+interface BlockedDoorsCost {
   readonly withBlocking: number;
   readonly without: number;
   readonly difference: number;
