@@ -26,6 +26,18 @@ export default defineConfig({
     format: 'es',
   },
   test: {
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['**/*.d.ts'],
+      reporter: ['text'],
+      thresholds: {
+        autoUpdate: (value: number) => Math.floor(value),
+        lines: 76,
+        branches: 84,
+        functions: 72,
+        statements: 76,
+      },
+    },
     globals: true,
     environment: 'jsdom',
   },
