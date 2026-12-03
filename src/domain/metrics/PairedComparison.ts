@@ -1,7 +1,7 @@
 import { createPrng, deriveSeed } from '../random/Prng';
 import { mean, percentile, standardDeviation } from './Percentiles';
 
-export type Verdict = 'better' | 'worse' | 'indistinguishable';
+type Verdict = 'better' | 'worse' | 'indistinguishable';
 
 export interface PairedResult {
   readonly metric: string;

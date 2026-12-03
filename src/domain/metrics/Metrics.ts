@@ -5,9 +5,9 @@ import type { SimResult } from '../sim/types';
 import { max, mean, percentile } from './Percentiles';
 
 /** The threshold the lift industry treats as an unacceptable wait. */
-export const UNACCEPTABLE_WAIT_SECONDS = 60;
+const UNACCEPTABLE_WAIT_SECONDS = 60;
 
-export interface FloorWait {
+interface FloorWait {
   readonly floor: FloorId;
   readonly label: string;
   readonly mean: number;

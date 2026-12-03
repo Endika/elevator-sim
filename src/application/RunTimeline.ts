@@ -3,7 +3,7 @@ import type { FloorId } from '../domain/config/BuildingConfig';
 import type { TraceEntry } from '../domain/sim/Simulation';
 import type { Journey, SimResult } from '../domain/sim/types';
 
-export interface CarSnapshot {
+interface CarSnapshot {
   /** Fractional floor position: 3.5 means halfway between floors 3 and 4. */
   readonly position: number;
   readonly doorsOpen: boolean;

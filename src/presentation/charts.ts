@@ -7,12 +7,12 @@ import { el, svg } from './dom';
  * sky and violet the other algorithms, rose a result that is worse, emerald one that is better,
  * slate one that is indistinguishable.
  */
-export const SERIES_COLOURS = ['#f59e0b', '#38bdf8', '#a78bfa', '#34d399', '#fb7185'] as const;
+const SERIES_COLOURS = ['#f59e0b', '#38bdf8', '#a78bfa', '#34d399', '#fb7185'] as const;
 
 const AXIS = '#475569';
 const TEXT = '#94a3b8';
 
-export function colourFor(index: number): string {
+function colourFor(index: number): string {
   return SERIES_COLOURS[index % SERIES_COLOURS.length] ?? '#f59e0b';
 }
 
