@@ -6,11 +6,7 @@
 import { isAtLeast, isNonNegative, isPositive, isShare, isWholeCount } from './ranges';
 
 export type TrafficPattern =
-  | 'up-peak'
-  | 'down-peak'
-  | 'interfloor'
-  | 'lunch'
-  | 'residential-sparse';
+  'up-peak' | 'down-peak' | 'interfloor' | 'lunch' | 'residential-sparse';
 
 export const TRAFFIC_PATTERNS: readonly TrafficPattern[] = [
   'up-peak',
