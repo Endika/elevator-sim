@@ -18,3 +18,10 @@ jobs:
     uses: Endika/.github/.github/workflows/web-ci.yml@v1
     with:
       mutation-timeout: 160
+      mutation-include: |
+        ^src/.*\.ts$
+      mutation-exclude: |
+        ^src/main\.ts$
+        ^src/presentation/
+        ^src/infrastructure/worker/(SweepClient|sweep\.worker)\.ts$
+        ^src/domain/ports/
